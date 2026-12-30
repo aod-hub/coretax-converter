@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>e-Faktur to Coretax XML</title>
+<meta name="claude:search" content="A converter tool for Indonesian tax invoices. Load an old e-Faktur output invoice (Faktur Keluaran) CSV, filter and tick the invoices you want, and get an XML file ready to import into DJP Coretax. Emerald and pink blocks above a searchable invoice table, in English and Indonesian. The file is processed in the browser.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0a0f0c,#eefaf3);--mut:light-dark(#4f5a54,#a5bcb0);--line:light-dark(#d9dedb,#21382d);--em:light-dark(#00a86b,#007a4e);--emi:light-dark(#04140d,#fff);--pk:light-dark(#ffd6e0,#4a1f2c);--pki:light-dark(#2b0a14,#ffe6ec);--bad:light-dark(#b3123b,#ff8fab);--warn:light-dark(#7a4b00,#ffc861);--good:light-dark(#00704a,#4fe0a6);--field:light-dark(#fff,#0b2218)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;font-weight:800;margin:0;letter-spacing:-.02em}
+h2{font-size:21px;margin:0;font-weight:800}p{margin:0}
+button,input,select{font:inherit;color:inherit}
+input,select{background:var(--field);color:var(--ink);border:1px solid var(--mut);border-radius:6px;min-height:44px;padding:8px 12px;width:100%}
+button{min-height:44px;border-radius:6px;border:1px solid currentColor;background:none;padding:8px 16px;font-weight:600;cursor:pointer}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid light-dark(#0a0f0c,#fff);outline-offset:2px}
+label{display:grid;gap:4px;font-weight:600;font-size:14px}[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.hero>div{padding:clamp(22px,3.4vw,48px) max(16px,3.4vw);display:flex;flex-direction:column;gap:18px}
+.em{background:var(--em);color:var(--emi)}.pk{background:var(--pk);color:var(--pki)}
+#drop{border:2px dashed currentColor;border-radius:10px;padding:clamp(18px,3vw,36px);display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
+#drop.over{background:var(--emi);color:var(--em)}
+#drop p{flex:1 1 240px;font-weight:500}.em button.main{background:var(--emi);color:light-dark(#fff,#04140d);border-color:var(--emi)}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:start}.two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+.small{font-size:14px;font-weight:400}.msg{font-weight:600}
+@media(max-width:680px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="hero">
+ <div class="em">
+  <div class="top"><h1 data-id="CSV e-Faktur menjadi XML Coretax">e-Faktur CSV to Coretax XML</h1><button id="lang" aria-label="Bahasa / Language">ID</button></div>
+  <div id="drop"><p data-id="Letakkan CSV Faktur Keluaran di sini, atau pilih dari komputer.">Drop your Faktur Keluaran CSV here, or choose it from your computer.</p>
+   <button class="main" id="pick" data-id="Pilih CSV">Choose CSV</button><button id="sample" data-id="Coba data contoh">Try sample data</button>
+   <input type="file" id="file" accept=".csv,text/csv" hidden></div>
+  <p id="loadmsg" class="msg" role="status"></p>
+  <p class="small" data-id="File dibaca di browser Anda dan tidak dikirim ke server mana pun.">The file is read in your browser and is not sent to any server.</p>
+ </div>
+ <div class="pk">
+  <h2 data-id="Data penjual">Seller details</h2>
+  <div class="two"><label for="tin"><span data-id="NPWP (16 digit)">NPWP (16 digits)</span><input id="tin" inputmode="numeric" maxlength="24" autocomplete="off"></label>
+  <label for="tku"><span data-id="Kode cabang">Branch code</span><input id="tku" inputmode="numeric" maxlength="6" value="000000" autocomplete="off"></label></div>
+  <p id="tinmsg" class="small" role="status"></p>
+  <label for="unit"><span data-id="Satuan untuk semua barang">Unit for all items</span><select id="unit"></select></label>
+  <p class="small" data-id="000000 berarti kantor pusat. Isian ini diingat di browser ini.">000000 means head office. This browser remembers these settings.</p>
+ </div>
+</header>
+<style>
+main{max-width:1240px;margin:auto;padding:28px 16px 40px;display:grid;gap:18px}
+.filters{display:grid;grid-template-columns:2fr 1.6fr 1fr 1fr;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border-radius:22px;border-color:var(--line)}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row .grow{flex:1 1 200px;color:var(--mut)}
+table{width:100%;border-collapse:collapse}th{text-align:start;font-size:14px;color:var(--mut);font-weight:600}th,td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+th.r,td.r{text-align:end}td input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--em);display:block}
+.lnk{border:0;padding:0;text-align:start;text-decoration:underline;text-underline-offset:3px}
+.st{font-weight:600;font-size:14px}.ok{color:var(--good)}.warn{color:var(--warn)}.err{color:var(--bad)}
+.det{background:light-dark(#f3f7f5,#0b2218);padding:18px;border-radius:8px;display:grid;gap:16px}.det ul{margin:0;padding-inline-start:20px}
+.edit{display:grid;grid-template-columns:1fr 1.3fr .7fr 2fr;gap:12px}.scroll{overflow-x:auto}.scroll table{min-width:600px;font-size:14px}
+.empty{padding:40px 0;color:var(--mut);max-width:62ch}
+#bar{position:sticky;bottom:0;background:var(--ink);color:var(--bg);padding:12px max(16px,3.4vw)}#bar .row{max-width:1240px;margin:auto}#bar .grow{color:inherit;font-weight:600}
+#bar button.main{background:light-dark(#00c57e,#00a86b);color:#04140d;border-color:transparent}#barmsg{max-width:1240px;margin:6px auto 0;font-size:14px}#barmsg:empty{display:none}
+@media(max-width:680px){#dls:has(.main) [data-y]{display:none}}
+@media(max-width:900px){.filters,.edit{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){.stack>thead{display:none}.stack>tbody>tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack>tbody>tr>td{border:0;padding:3px 0;text-align:start;display:grid;grid-template-columns:7em 1fr}.stack>tbody>tr>td::before{content:attr(data-l);color:var(--mut);font-size:14px}.stack>tbody>tr>td.full{display:block}.det{padding:12px}}
+</style>
+<main>
+ <div class="empty" id="empty" data-id="Belum ada file. Setelah CSV dimuat, daftar faktur muncul di sini untuk dicari, disaring, dan dicentang sebelum XML diunduh.">No file yet. Once a CSV is loaded, its invoices appear here so you can search, filter and tick them before downloading the XML.</div>
+ <section id="work" hidden style="display:grid;gap:18px">
+  <div class="filters">
+   <label for="q"><span data-id="Cari faktur, pembeli, barang">Search invoice, buyer, item</span><input id="q" type="search" placeholder="INV-"></label>
+   <label for="buyer"><span data-id="Pembeli">Buyer</span><select id="buyer"></select></label>
+   <label for="from"><span data-id="Dari tanggal">From date</span><input id="from" type="date"></label>
+   <label for="to"><span data-id="Sampai tanggal">To date</span><input id="to" type="date"></label>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="row"><p class="grow" id="shown" role="status"></p><button id="all" data-id="Centang semua yang tampil">Tick all shown</button><button id="none" data-id="Hapus semua centang">Clear all ticks</button></div>
+  <table class="stack"><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table>
+  <div class="row" id="pager"><button id="prev" data-id="Sebelumnya">Previous</button><p id="page" class="num"></p><button id="next" data-id="Berikutnya">Next</button></div>
+ </section>
+</main>
+<div id="bar" hidden><div class="row"><p class="grow num" id="sum" role="status"></p><span id="dls" class="row"></span></div><p id="barmsg" role="status"></p></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('ctx.'+k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem('ctx.'+k,JSON.stringify(v))}catch{}};
+const UM='Metrik Ton|Wet Ton|Kilogram|Gram|Karat|Kiloliter|Liter|Barrel|MMBTU|Ampere|Sentimeter Kubik|Meter Persegi|Meter|Inci|Sentimeter|Yard|Lusin|Unit|Set|Lembar|Piece|Boks|Tahun|Bulan|Minggu|Hari|Jam|Menit|Persen|Kegiatan|Laporan|Bahan|Lainnya|Meter Kubik|Sentimeter Persegi|Drum|Karton|Kwh|Roll'.split('|');
+let lang=get('lang',(navigator.language||'').startsWith('id')?'id':'en'),inv=[],sel=new Set,open=new Set,chip='all',page=0,raw='',fname='',isSample=false;
+let edits=get('buyers',{}),done=get('done',{});
+const PER=100,L=(e,i)=>lang==='id'?i:e;
+
+/* ---- money: BigInt, 4 decimals (1 rupiah = 10000n) ---- */
+const num=s=>{s=String(s??'').trim();const m=/^(\d+)(?:\.(\d*))?$/.exec(s);if(!m||/[1-9]/.test((m[2]||'').slice(4)))return null;return BigInt(m[1])*10000n+BigInt((m[2]||'').slice(0,4).padEnd(4,'0'))};
+const div=(a,b)=>(2n*a+b)/(2n*b),cents=x=>div(x,100n)*100n,abs=x=>x<0n?-x:x;
+const out=x=>{const f=String(x%10000n).padStart(4,'0').replace(/0+$/,'');return x/10000n+(f?'.'+f:'')};
+const rp=(x,d=0)=>'Rp'+new Intl.NumberFormat('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d}).format(d?Number(x/100n)/100:div(x,10000n));
+
+/* ---- CSV ---- */
+function csv(t){t=t.replace(/^\uFEFF/,'');const h=t.split(/\r?\n/,1)[0],d=(h.match(/;/g)||[]).length>(h.match(/,/g)||[]).length?';':',';const R=[];let r=[],f='',q=false,line=1,at=1;
+ for(let i=0;i<t.length;i++){const c=t[i];if(c==='\n')line++;if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"'&&!f)q=true;else if(c===d){r.push(f);f=''}else if(c==='\n'){r.push(f.replace(/\r$/,''));r.at=at;R.push(r);r=[];f='';at=line}else f+=c}
+ if(f||r.length){r.push(f);r.at=at;R.push(r)}return R}
+const luhn=n=>{let t=0;[...n.slice(1,10)].reverse().forEach((c,i)=>{const d=c*(i%2?2:1);t+=d>9?d-9:d});return t%10===0};
+const clean=s=>String(s??'').replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD]/g,'').replace(/\s+/g,' ').trim();
+const ref=s=>clean(s).replace(/^no\.?\s*invoice\s*[:.]?\s*/i,'');
+
+function parse(text){const R=csv(text);if(!R.some(r=>r[0]==='FK'&&r[1]==='KD_JENIS_TRANSAKSI'))return null;
+ const a=[];let cur=null;for(const r of R){const k=(r[0]||'').trim();
+  if(k==='FK'&&r[1]!=='KD_JENIS_TRANSAKSI'){cur={i:a.length,at:r.at,h:r.map(x=>x.trim()),of:[]};a.push(cur)}
+  else if(k==='OF'&&r[1]!=='KODE_OBJEK'&&cur)cur.of.push(r)}
+ return a}
+/* Turns one e-Faktur invoice into Coretax values. e/w hold [English, Indonesian] errors and warnings. */
+function build(v,refs){const h=v.h,e=[],w=[],n=[];v.e=e;v.w=w;v.n=n;
+ v.ref=ref(h[18]);v.name=clean(h[8]);v.key=h[7].replace(/[.\-\s]/g,'')+'|'+v.name;const ed=edits[v.key]||{};
+ if(!v.ref)w.push(['No reference (INV number) in the CSV.','Referensi (nomor INV) kosong di CSV.']);
+ else if(refs[v.ref]>1)w.push(['This INV number appears more than once in the file.','Nomor INV ini muncul lebih dari sekali di file.']);
+ const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(h[6]);let ok=false;if(m){const[,d,mo,y]=m.map(Number),t=new Date(y,mo-1,d);ok=t.getMonth()===mo-1&&t.getDate()===d;
+  if(ok){v.date=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(new Date>new Date(y,mo,21))w.push(['The upload deadline (the 20th of the following month) has passed. Coretax may reject it.','Batas unggah (tanggal 20 bulan berikutnya) sudah lewat. Coretax mungkin menolaknya.']);
+   if(mo!==+h[4]||y!==+h[5])w.push([`The invoice date is not in the tax period in the CSV (${h[4]}/${h[5]}).`,`Tanggal faktur tidak sesuai masa pajak di CSV (${h[4]}/${h[5]}).`])}}
+ if(!ok){v.date='';e.push(['Invoice date is not a valid DD/MM/YYYY date.','Tanggal faktur bukan tanggal DD/MM/YYYY yang valid.'])}
+ if(h[1].padStart(2,'0')!=='04')e.push([`Transaction code ${h[1]} is not supported. This tool handles code 04 only.`,`Kode transaksi ${h[1]} belum didukung. Alat ini hanya untuk kode 04.`]);
+ if(h[2]!=='0')e.push(['Replacement invoices must be made in Coretax.','Faktur pengganti harus dibuat langsung di Coretax.']);
+ if(h[14]&&h[14]!=='0')e.push(['Down-payment invoices are not supported.','Faktur uang muka belum didukung.']);
+ let id=(ed.id??h[7]).replace(/[.\-\s]/g,'');v.type=ed.type||'TIN';v.tku=ed.tku||'000000';
+ if(v.type==='TIN'&&/^\d{15}$/.test(id)){id='0'+id;n.push(['A leading 0 was added to the 15-digit NPWP.','Angka 0 ditambahkan di depan NPWP 15 digit.'])}
+ v.id=id;if(!/^\d{16}$/.test(id)||/^0+$/.test(id))e.push(['Buyer NPWP/NIK must be 16 digits. Correct it below.','NPWP/NIK pembeli harus 16 digit. Perbaiki di bawah.']);
+ else if(v.type==='TIN'&&id[0]==='0'&&!luhn(id))w.push(['The buyer NPWP fails its check digit. Look for a typing error.','Digit pemeriksa NPWP pembeli tidak cocok. Periksa salah ketik.']);
+ else if(v.type==='TIN'&&id[0]!=='0'&&!id.startsWith('1000'))n.push(['This looks like a NIK and is sent as an NPWP. If it is not registered as one, change the ID type.','Nomor ini tampak seperti NIK dan dikirim sebagai NPWP. Jika belum terdaftar, ubah jenis ID.']);
+ v.addr=clean(ed.addr??(/<JALAN>|<BLOK>|<NOMOR>/i.test(h[9])?'':h[9]));
+ if(!v.addr)(v.type==='TIN'?w:e).push(['Buyer address is empty. Fill it in below.','Alamat pembeli kosong. Isi di bawah.']);
+ if(!v.name)e.push(['Buyer name is empty.','Nama pembeli kosong.']);
+ v.items=[];v.dpp=v.vat=0n;let zero=0,adj=0,bad=[];
+ for(const r of v.of){const[p,q,g,ds,d]=r.slice(3,8).map(num),lux=[r[9],r[10]].some(x=>x&&num(x)!==0n);
+  if([p,q,g,ds,d].includes(null)||q===0n||!clean(r[2])||p%100n||q%100n||lux){bad.push(r.at);continue}
+  if(p===0n&&d===0n){zero++;continue}
+  const gross=p*q/10000n;let base=cents(d),disc=cents(gross)-base;
+  if(abs(gross-g)>=10000n||abs(disc-ds)>=10000n){bad.push(r.at);continue}
+  if(disc<0n){base=cents(gross);disc=0n}if(abs(disc-ds)>=100n)adj++;
+  const ot=div(base*11n,1200n)*100n,vat=div(ot*12n,10000n)*100n;
+  v.items.push({name:clean(r[2]),p,q,disc,base,ot,vat});v.dpp+=base;v.vat+=vat}
+ if(bad.length)e.push([`Item amounts are invalid or don't add up, or carry PPnBM (CSV line ${bad.join(', ')}).`,`Nilai barang tidak valid, tidak cocok, atau memuat PPnBM (baris CSV ${bad.join(', ')}).`]);
+ else if(!v.items.length)e.push(['There are no items to export.','Tidak ada barang untuk diekspor.']);
+ else{const H=num(h[10]),T=num(h[11]);if(H===null||abs(H-v.dpp)>=10000n)w.push([`Item total ${rp(v.dpp)} differs from the CSV invoice total ${H===null?'-':rp(H)}.`,`Total barang ${rp(v.dpp)} berbeda dari total faktur CSV ${H===null?'-':rp(H)}.`]);
+  if(T===null||abs(T-v.vat)>=20000n)w.push([`PPN ${rp(v.vat,2)} differs from the CSV by Rp2 or more.`,`PPN ${rp(v.vat,2)} berbeda dari CSV sebesar Rp2 atau lebih.`])}
+ if(zero)n.push([`${zero} item line(s) priced Rp0 are left out.`,`${zero} baris barang seharga Rp0 tidak disertakan.`]);
+ if(adj)n.push([`${adj} discount(s) adjusted by less than Rp1 so the line adds up.`,`${adj} diskon disesuaikan kurang dari Rp1 agar hitungan cocok.`]);
+ v.st=e.length?'err':w.length?'warn':'ok';return v}
+function rebuild(){const refs={};for(const v of inv){const r=ref(v.h[18]);refs[r]=(refs[r]||0)+1}inv.forEach(v=>build(v,refs));for(const i of[...sel])if(inv[i]?.st==='err'||!inv[i])sel.delete(i)}
+
+/* ---- XML ---- */
+function xml(list,tin,tku,unit){const o=['<?xml version="1.0" encoding="utf-8" ?>','<TaxInvoiceBulk xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="TaxInvoice.xsd">'];
+ const X=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),el=(t,k,v='')=>o.push('\t'.repeat(t)+(v===''?`<${k}/>`:`<${k}>${X(String(v))}</${k}>`));
+ el(1,'TIN',tin);o.push('\t<ListOfTaxInvoice>');
+ for(const v of list){const T=v.type==='TIN';o.push('\t\t<TaxInvoice>');
+  for(const[k,x]of[['TaxInvoiceDate',v.date],['TaxInvoiceOpt','Normal'],['TrxCode','04'],['AddInfo'],['CustomDoc'],['CustomDocMonthYear'],['RefDesc',v.ref],['FacilityStamp'],['SellerIDTKU',tin+tku],['BuyerTin',T?v.id:'0'.repeat(16)],['BuyerDocument',T?'TIN':'National ID'],['BuyerCountry','IDN'],['BuyerDocumentNumber',T?'':v.id],['BuyerName',v.name],['BuyerAdress',v.addr],['BuyerEmail'],['BuyerIDTKU',T?v.id+v.tku:'000000']])el(3,k,x);
+  o.push('\t\t\t<ListOfGoodService>');
+  for(const g of v.items){o.push('\t\t\t\t<GoodService>');for(const[k,x]of[['Opt','A'],['Code','000000'],['Name',g.name],['Unit','UM.'+unit],['Price',out(g.p)],['Qty',out(g.q)],['TotalDiscount',out(g.disc)],['TaxBase',out(g.base)],['OtherTaxBase',out(g.ot)],['VATRate','12'],['VAT',out(g.vat)],['STLGRate','0'],['STLG','0']])el(5,k,x);o.push('\t\t\t\t</GoodService>')}
+  o.push('\t\t\t</ListOfGoodService>','\t\t</TaxInvoice>')}
+ o.push('\t</ListOfTaxInvoice>','</TaxInvoiceBulk>');return o.join('\n')+'\n'}
+/* one stored file in a ZIP, for views that refuse .xml downloads */
+function zip(name,text){const E=new TextEncoder,N=E.encode(name),D=E.encode(text);let c=~0;for(const b of D){c^=b;for(let k=0;k<8;k++)c=c>>>1^(c&1?0xEDB88320:0)}c=~c>>>0;
+ const u=(...a)=>{const r=[];for(const[v,l]of a)for(let i=0;i<l;i++)r.push(v>>>8*i&255);return new Uint8Array(r)},t=new Date,dt=(t.getFullYear()-1980)<<9|(t.getMonth()+1)<<5|t.getDate(),tm=t.getHours()<<11|t.getMinutes()<<5;
+ const c0=[[20,2],[2048,2],[0,2],[tm,2],[dt,2],[c,4],[D.length,4],[D.length,4],[N.length,2],[0,2]],a=u([0x04034b50,4],...c0),b=u([0x02014b50,4],[20,2],...c0,[0,2],[0,2],[0,2],[0,4],[0,4]);
+ return new Blob([a,N,D,b,N,u([0x06054b50,4],[0,2],[0,2],[1,2],[1,2],[b.length+N.length,4],[a.length+N.length+D.length,4],[0,2])],{type:'application/zip'})}
+
+/* ---- view ---- */
+const seller=()=>{const t=$('tin').value.replace(/[.\-\s]/g,'');return{tin:t,tku:$('tku').value.trim(),unit:$('unit').value,ok:/^\d{16}$/.test(t)&&!/^0+$/.test(t)&&/^\d{6}$/.test($('tku').value.trim())}};
+const dkey=v=>seller().tin+'|'+v.ref,isDone=v=>!isSample&&!!v.ref&&!!done[dkey(v)];
+const match=v=>{const q=$('q').value.trim().toLowerCase(),b=$('buyer').value,f=$('from').value,t=$('to').value;
+ return(!q||(v.ref+' '+v.name+' '+v.id+' '+v.of.map(r=>r[2]).join(' ')).toLowerCase().includes(q))&&(!b||v.key===b)&&(!f||v.date>=f)&&(!t||(v.date&&v.date<=t))};
+const kinds={all:()=>true,ok:v=>v.st==='ok',warn:v=>v.st==='warn',err:v=>v.st==='err',done:isDone,sel:v=>sel.has(v.i)};
+const list=()=>inv.filter(v=>match(v)&&kinds[chip](v));
+const mon=k=>{const[y,m]=k.split('-');return new Date(y,m-1,1).toLocaleDateString(lang==='id'?'id-ID':'en-GB',{month:'short',year:'numeric'})};
+const day=d=>d?d.split('-').reverse().join('/'):'–';
+function detail(v){const li=a=>a.map(x=>`<li>${esc(L(...x))}</li>`).join(''),k=v.i,f=(id,l,x,a='')=>`<label for="${id}${k}">${l}<input id="${id}${k}" data-k="${k}" data-f="${id}" value="${esc(x)}" ${a}></label>`;
+ return`<div class="det">${v.e.length?`<ul class="err">${li(v.e)}</ul>`:''}${v.w.length?`<ul class="warn">${li(v.w)}</ul>`:''}${v.n.length?`<ul>${li(v.n)}</ul>`:''}
+ <div class="edit"><label for="type${k}">${L('Buyer ID type','Jenis ID pembeli')}<select id="type${k}" data-k="${k}" data-f="type"><option value="TIN">NPWP (TIN)</option><option value="National ID" ${v.type!=='TIN'?'selected':''}>NIK (National ID)</option></select></label>
+ ${f('id',L('Buyer NPWP / NIK','NPWP / NIK pembeli'),v.id,'inputmode="numeric" maxlength="24"')}${f('tku',L('Branch code','Kode cabang'),v.tku,'inputmode="numeric" maxlength="6"')}${f('addr',L('Buyer address','Alamat pembeli'),v.addr)}</div>
+ <p class="small">${L('Changes apply to every invoice for this buyer and are remembered in this browser.','Perubahan berlaku untuk semua faktur pembeli ini dan diingat di browser ini.')}</p>
+ <div class="scroll" tabindex="0"><table><tr><th>${L('Item','Barang')}</th><th class="r">${L('Price','Harga')}</th><th class="r">${L('Qty','Jumlah')}</th><th class="r">${L('Discount','Diskon')}</th><th class="r">DPP</th><th class="r">DPP 11/12</th><th class="r">PPN</th></tr>${v.items.map(g=>`<tr class="num"><td>${esc(g.name)}</td>${[g.p,g.disc,g.base,g.ot,g.vat].map((x,i)=>(i===1?`<td class="r">${out(g.q)}</td>`:'')+`<td class="r">${rp(x,2).slice(2)}</td>`).join('')}</tr>`).join('')}</table></div></div>`}
+function draw(){const has=inv.length>0;$('empty').hidden=has;$('work').style.display=has?'grid':'none';$('work').hidden=!has;$('bar').hidden=!has;tinMsg();if(!has)return;
+ const base=inv.filter(match),A=list(),pages=Math.max(1,Math.ceil(A.length/PER));page=Math.min(page,pages-1);
+ $('chips').innerHTML=[['all',L('All','Semua')],['ok',L('Ready','Siap')],['warn',L('Check first','Periksa dulu')],['err',L("Can't export",'Tidak bisa diekspor')],['done',L('Already downloaded','Sudah diunduh')],['sel',L('Ticked','Dicentang')]].map(([k,t])=>`<button data-c="${k}" aria-pressed="${chip===k}">${t} ${base.filter(kinds[k]).length}</button>`).join('');
+ $('shown').textContent=L(`${A.length} of ${inv.length} invoices shown`,`${A.length} dari ${inv.length} faktur ditampilkan`);
+ const H=['',L('Invoice','Faktur'),L('Date','Tanggal'),L('Buyer','Pembeli'),L('Total before PPN','Total sebelum PPN'),'PPN','Status'];
+ $('heads').innerHTML=H.map((t,i)=>`<th class="${i===4||i===5?'r':''}">${t}</th>`).join('');
+ $('rows').innerHTML=A.slice(page*PER,page*PER+PER).map(v=>`<tr><td data-l="${L('Tick','Centang')}"><input type="checkbox" id="c${v.i}" data-s="${v.i}" aria-label="${esc(v.ref)}" ${sel.has(v.i)?'checked':''} ${v.st==='err'?'disabled':''}></td><td data-l="${H[1]}"><button class="lnk" id="o${v.i}" data-o="${v.i}" aria-expanded="${open.has(v.i)}">${esc(v.ref||'–')}</button></td><td class="num" data-l="${H[2]}">${day(v.date)}</td><td data-l="${H[3]}">${esc(v.name)}</td><td class="r num" data-l="${H[4]}">${rp(v.dpp)}</td><td class="r num" data-l="PPN">${rp(v.vat,2)}</td><td data-l="Status"><span class="st ${v.st}">${v.st==='err'?L("Can't export",'Tidak bisa diekspor'):v.st==='warn'?L('Check first','Periksa dulu'):L('Ready','Siap')}</span>${isDone(v)?`<br><span class="small">${L('Downloaded','Diunduh')} ${esc(done[dkey(v)])}</span>`:''}</td></tr>${open.has(v.i)?`<tr><td colspan="7" class="full">${detail(v)}</td></tr>`:''}`).join('')||`<tr><td colspan="7" class="full empty">${L('No invoices match these filters.','Tidak ada faktur yang cocok dengan filter ini.')}</td></tr>`;
+ $('pager').hidden=pages<2;$('page').textContent=`${page+1} / ${pages}`;$('prev').disabled=!page;$('next').disabled=page>=pages-1;bar()}
+function months(){const m={};for(const v of inv)if(sel.has(v.i))(m[v.date.slice(0,7)]??=[]).push(v);return Object.entries(m).sort()}
+function bar(){const S=inv.filter(v=>sel.has(v.i)),s=seller(),hid=S.filter(v=>!match(v)||!kinds[chip](v)).length;
+ $('sum').textContent=S.length?L(`${S.length} ticked · ${rp(S.reduce((a,v)=>a+v.dpp,0n))} before PPN · PPN ${rp(S.reduce((a,v)=>a+v.vat,0n),2)}`,`${S.length} dicentang · ${rp(S.reduce((a,v)=>a+v.dpp,0n))} sebelum PPN · PPN ${rp(S.reduce((a,v)=>a+v.vat,0n),2)}`)+(hid?L(` · ${hid} not shown`,` · ${hid} tidak tampil`):''):L('Tick the invoices you want to export.','Centang faktur yang ingin diekspor.');
+ const dis=!s.ok||isSample?'disabled':'';$('dls').innerHTML=months().map(([k,a])=>(save!=='none'?`<button class="main" data-d="${k}" ${dis}>${L('Download','Unduh')} ${save==='zip'?'ZIP':'XML'} ${mon(k)} (${a.length})</button>`:'')+`<button data-y="${k}" ${dis}>${L('Copy XML','Salin XML')}${save==='none'||months().length>1?' '+mon(k):''}</button>`).join('');
+ if(S.length&&isSample)say(L('Sample data cannot be exported. Choose your own CSV.','Data contoh tidak bisa diekspor. Pilih CSV Anda.'));
+ else if(S.length&&!s.ok)say(L('Enter the seller NPWP above to export.','Isi NPWP penjual di atas untuk mengekspor.'));
+ else say(note)}
+let note='';const say=t=>$('barmsg').textContent=t;
+function tinMsg(){const s=seller(),n=s.tin.length;let t='';if(n&&!/^\d+$/.test(s.tin))t=L('Use digits only.','Gunakan angka saja.');else if(n&&n!==16)t=L(`NPWP has ${n} digits; it needs 16.`,`NPWP berisi ${n} digit; seharusnya 16.`);else if(n&&s.tin[0]==='0'&&!luhn(s.tin))t=L('This NPWP fails its check digit. Compare it with Coretax.','Digit pemeriksa NPWP tidak cocok. Bandingkan dengan Coretax.');else if(!/^\d{6}$/.test(s.tku))t=L('Branch code needs 6 digits.','Kode cabang harus 6 digit.');$('tinmsg').textContent=t}
+function words(){document.documentElement.lang=lang;$('lang').textContent=lang==='id'?'EN':'ID';for(const x of document.querySelectorAll('[data-id]')){x.dataset.en??=x.textContent;x.textContent=lang==='id'?x.dataset.id:x.dataset.en}buyers();loaded();draw()}
+function buyers(){const c=$('buyer').value,m=new Map(inv.map(v=>[v.key,v.name]));$('buyer').innerHTML=`<option value="">${L('All buyers','Semua pembeli')}</option>`+[...m].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('');$('buyer').value=m.has(c)?c:''}
+let fail=false;function loaded(){$('loadmsg').textContent=fail?L('This is not an e-Faktur Faktur Keluaran CSV (the FK header row is missing).','Ini bukan CSV Faktur Keluaran e-Faktur (baris judul FK tidak ada).'):inv.length?(isSample?L('Sample data with invented companies','Data contoh dengan perusahaan rekaan'):fname)+': '+L(`${inv.length} invoices`,`${inv.length} faktur`):''}
+function load(text,name,sample=false,keep){const a=parse(text);fail=!a||!a.length;if(fail){loaded();return}
+ raw=text;fname=name;isSample=sample;inv=a;sel=new Set;open=new Set;page=0;chip='all';note='';for(const i of['q','from','to'])$(i).value='';$('buyer').value='';rebuild();
+ if(keep)sel=new Set(keep.filter(i=>inv[i]&&inv[i].st!=='err'));else for(const v of inv)if(v.st==='ok'&&!isDone(v))sel.add(v.i);
+ buyers();loaded();draw()}
+async function read(f){if(!f)return;const b=await f.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{t=new TextDecoder('windows-1252').decode(b)}load(t,f.name)}
+
+/* ---- saving: direct on a normal website, ZIP or copy inside claude.ai ---- */
+const hosted=!!window.claude?.use;let save=hosted?'none':'xml',dl=null;
+if(hosted)window.claude.use('downloads').then(d=>{if(d){dl=d;save='zip';draw()}}).catch(()=>{});
+const make=k=>{const a=months().find(m=>m[0]===k)[1],s=seller();return{a,name:a.length===1&&a[0].ref?`Coretax_FK_${a[0].ref.replace(/[^\w.-]+/g,'_')}.xml`:`Coretax_FK_${k}_${a.length}_faktur.xml`,text:xml(a,s.tin,s.tku,s.unit)}};
+const mark=a=>{const t=new Date,d=day(`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`);for(const v of a)if(v.ref)done[dkey(v)]=d;put('done',done)};
+$('dls').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.d||b.dataset.y,f=make(k);
+ try{if(b.dataset.y){await navigator.clipboard.writeText(f.text);note=L(`XML copied. Paste it into a text editor and save it as ${f.name}`,`XML disalin. Tempel di editor teks lalu simpan sebagai ${f.name}`)}
+  else if(save==='zip'){await dl.save({filename:f.name.replace('.xml','.zip'),data:zip(f.name,f.text)});note=L('Saved. Open the ZIP and import the XML inside it.','Tersimpan. Buka ZIP lalu impor XML di dalamnya.')}
+  else{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([f.text],{type:'application/xml'}));a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);note=L(`${f.name} downloaded. Import it in Coretax.`,`${f.name} diunduh. Impor file ini di Coretax.`)}
+  mark(f.a)}catch(x){note=x?.code==='declined'?L('Download cancelled.','Unduhan dibatalkan.'):L('The file could not be saved here. Try Copy XML.','File tidak bisa disimpan di sini. Coba Salin XML.')}
+ draw()};
+
+/* ---- events ---- */
+$('unit').innerHTML=UM.map((n,i)=>`<option value="${String(i+1).padStart(4,'0')}">${n}</option>`).join('');
+$('tin').value=get('tin','');$('tku').value=get('tku','000000');$('unit').value=get('unit','0021');
+for(const i of['tin','tku','unit'])$(i).addEventListener('input',()=>{put(i,$(i).value);draw()});
+for(const i of['q','buyer','from','to'])$(i).addEventListener('input',()=>{page=0;draw()});
+$('lang').onclick=()=>{lang=lang==='id'?'en':'id';put('lang',lang);note='';words()};
+$('pick').onclick=()=>$('file').click();$('file').onchange=e=>{read(e.target.files[0]);e.target.value=''};
+for(const t of['dragover','drop','dragleave'])addEventListener(t,e=>{e.preventDefault();$('drop').classList.toggle('over',t==='dragover');if(t==='drop')read(e.dataTransfer.files[0])});
+$('chips').onclick=e=>{const c=e.target.dataset.c;if(c){chip=c;page=0;draw();document.querySelector(`[data-c=${c}]`).focus()}};
+$('all').onclick=()=>{for(const v of list())if(v.st!=='err')sel.add(v.i);draw()};$('none').onclick=()=>{sel.clear();draw()};
+$('prev').onclick=()=>{page--;draw()};$('next').onclick=()=>{page++;draw();$('work').scrollIntoView()};
+$('rows').onclick=e=>{const o=e.target.dataset.o;if(o!==undefined){open.has(+o)?open.delete(+o):open.add(+o);draw();$('o'+o)?.focus()}};
+$('rows').onchange=e=>{const d=e.target.dataset;note='';if(d.s!==undefined){e.target.checked?sel.add(+d.s):sel.delete(+d.s);draw();$('c'+d.s)?.focus()}
+ else if(d.f){const v=inv[+d.k],ed=edits[v.key]??={};ed[d.f]=d.f==='tku'?(/^\d{6}$/.test(e.target.value.trim())?e.target.value.trim():'000000'):e.target.value;if(!isSample)put('buyers',edits);rebuild();draw()}};
+$('sample').onclick=()=>{const t=new Date,m=String(t.getMonth()+1).padStart(2,'0'),y=t.getFullYear(),F=(n,d,id,nm,ad,p,q)=>`"FK","04","0","${n}","${+m}","${y}","${d}/${m}/${y}","${id}","${nm}","${ad}","${p*q}","${Math.round(p*q*.11)}","0","0","0","0","0","0","No Invoice : INV-00${n}",\n"OF","1","Contoh Barang ${n}","${p}","${q}","${p*q}","0","${p*q}","${p*q*.11}","0","0",\n`;
+ load('"FK","KD_JENIS_TRANSAKSI","FG_PENGGANTI"\n'+F(1,'01','0123456789012000'.replace('0123456789','0123456782'),'PT Contoh Sejahtera','Jl. Contoh No. 1, Jakarta',25000,12)+F(2,'01','0123456782012000','PT Contoh Sejahtera','Jl. Contoh No. 1, Jakarta',18000,40)+F(3,'01','0987654324011000','CV Contoh Makmur','<JALAN> <BLOK> <NOMOR>',42500,6)+F(4,'01','12345','Toko Contoh','Jl. Contoh No. 9, Bandung',9900,10),'',true)};
+window.claude?.hot?.snapshot?.(()=>({raw,fname,isSample,sel:[...sel]}));
+const start=d=>{if(d?.raw)load(d.raw,d.fname,d.isSample,d.sel);words()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script></body></html>
