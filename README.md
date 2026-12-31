@@ -5,7 +5,7 @@ Both tabs produce `TaxInvoiceBulk` XML (Coretax e-Faktur, Pajak Keluaran), trans
 
 - **Faktur Keluaran** tab: from the e-Faktur Faktur Keluaran CSV.
 - **Digunggung** tab (`#digunggung`; the name is only a label): from Accurate 5 "Faktur Penjualan" PDFs (one invoice per file, PPN-inclusive prices, no discount, unit Piece), plus a customer master data CSV (customer name, ID name, NIK/NPWP, address).
-  Per item, rounded up to whole rupiah: DPP = amount / 1.11, PPN = DPP x 11%, DPP Nilai Lain = DPP x 11/12.
+  On the invoice total, rounded up to 2 decimals: DPP = total / 1.11, PPN = DPP x 11%, DPP Nilai Lain = DPP x 11/12. The totals are then shared over the items so the items add up to them exactly.
 
 `vendor/pdf*.mjs` is pdf.js 4.10.38 (Apache-2.0, npm `pdfjs-dist`, legacy build), loaded only when a PDF is processed.
 
