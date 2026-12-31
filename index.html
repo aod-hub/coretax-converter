@@ -41,13 +41,13 @@ body:not([data-mode=dg]) [data-tab=dg],body[data-mode=dg] [data-tab=fk]{display:
  <div class="em">
   <div class="top"><div class="tabs" role="tablist"><button role="tab" id="tab-fk" data-m="fk" aria-selected="true">Faktur Keluaran</button><button role="tab" id="tab-dg" data-m="dg" aria-selected="false">Digunggung</button></div><button id="lang" aria-label="Bahasa / Language">ID</button></div>
   <h1 data-tab="fk" data-id="CSV e-Faktur menjadi XML Coretax">e-Faktur CSV to Coretax XML</h1>
-  <h1 data-tab="dg" data-id="CSV faktur dan master data menjadi XML Coretax">Invoice CSV and master data to Coretax XML</h1>
+  <h1 data-tab="dg" data-id="PDF faktur dan master data menjadi XML Coretax">Invoice PDF and master data to Coretax XML</h1>
   <div id="gdrop" data-tab="dg"><p data-id="1. Master data pelanggan (CSV): nama pelanggan, nama KTP, NIK/NPWP, alamat">1. Customer master data (CSV): customer name, ID name, NIK/NPWP, address</p>
    <button class="main" id="mpick" data-id="Pilih master data">Choose master data</button><button id="mclear" data-id="Hapus master data">Delete master data</button><p id="mpickname" class="small" role="status"></p><p id="mmsg" class="small" role="status"></p>
-   <hr><p data-id="2. Faktur dari Accurate 5 (CSV), boleh beberapa file sekaligus">2. Invoices from Accurate 5 (CSV), several files at once if needed</p>
+   <hr><p data-id="2. Faktur Penjualan dari Accurate 5 (PDF), boleh banyak file sekaligus">2. Sales invoices from Accurate 5 (PDF), many files at once if needed</p>
    <button class="main" id="gpick" data-id="Pilih faktur">Choose invoices</button><button id="gclear" data-id="Kosongkan">Clear</button><button id="gsample" data-id="Coba data contoh">Try sample data</button><p id="ipick" class="small" role="status"></p>
    <button class="main go" id="ggo" data-id="PROCESS">PROCESS</button>
-   <input type="file" id="mfile" accept=".csv,text/csv" hidden><input type="file" id="gfile" accept=".csv,text/csv" multiple hidden></div>
+   <input type="file" id="mfile" accept=".csv,text/csv" hidden><input type="file" id="gfile" accept=".pdf,application/pdf" multiple hidden></div>
   <p id="gloadmsg" class="msg" role="status" data-tab="dg"></p>
   <div id="drop" data-tab="fk"><p data-id="Letakkan CSV Faktur Keluaran di sini, atau pilih dari komputer.">Drop your Faktur Keluaran CSV here, or choose it from your computer.</p>
    <button class="main" id="pick" data-id="Pilih CSV">Choose CSV</button><button id="sample" data-id="Coba data contoh">Try sample data</button><button class="main go" id="go" data-id="PROCESS">PROCESS</button>
@@ -60,7 +60,7 @@ body:not([data-mode=dg]) [data-tab=dg],body[data-mode=dg] [data-tab=fk]{display:
   <div class="two"><label for="tin"><span data-id="NPWP (16 digit)">NPWP (16 digits)</span><input id="tin" inputmode="numeric" maxlength="24" autocomplete="off"></label>
   <label for="tku"><span data-id="Kode cabang">Branch code</span><input id="tku" inputmode="numeric" maxlength="6" value="000000" autocomplete="off"></label></div>
   <p id="tinmsg" class="small" role="status"></p>
-  <label for="unit"><span data-id="Satuan untuk semua barang">Unit for all items</span><select id="unit"></select></label>
+  <label for="unit" data-tab="fk"><span data-id="Satuan untuk semua barang">Unit for all items</span><select id="unit"></select></label>
   <p class="small" data-id="000000 berarti kantor pusat. Isian ini diingat di browser ini.">000000 means head office. This browser remembers these settings.</p>
  </div>
 </header>
@@ -83,7 +83,6 @@ th.r,td.r{text-align:end}td input[type=checkbox]{width:22px;height:22px;min-heig
 @media(max-width:680px){.stack>thead{display:none}.stack>tbody>tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack>tbody>tr>td{border:0;padding:3px 0;text-align:start;display:grid;grid-template-columns:7em 1fr}.stack>tbody>tr>td::before{content:attr(data-l);color:var(--mut);font-size:14px}.stack>tbody>tr>td.full{display:block}.det{padding:12px}}
 </style>
 <style>
-.map{display:grid;gap:14px;padding:18px;border-radius:8px;background:light-dark(#fff1e2,#3a1d05)}.mapf{display:grid;align-items:start;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}.mapf input{margin-top:4px}.map tr.hd td{font-weight:800}
 .steps{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}.steps ol{margin:8px 0 0;padding-inline-start:22px;display:grid;gap:6px}
 #gbar{position:sticky;bottom:0;background:var(--ink);color:var(--bg);padding:12px max(16px,3.4vw)}#gbar .row{max-width:1240px;margin:auto}#gbar .grow{color:inherit;font-weight:600}#gbar button.main{background:#ff9a3c;color:#1f0e00;border-color:transparent}#gbarmsg{max-width:1240px;margin:6px auto 0;font-size:14px}#gbarmsg:empty{display:none}
 </style>
@@ -101,10 +100,10 @@ th.r,td.r{text-align:end}td input[type=checkbox]{width:22px;height:22px;min-heig
   <table class="stack"><thead><tr id="gheads"></tr></thead><tbody id="grows"></tbody></table>
  </section>
  <div class="steps">
-  <section><h2 data-id="Isi CSV faktur">What the invoice CSV needs</h2><ol>
-   <li data-id="No. Faktur, Tanggal, dan Nama Pelanggan.">Invoice number, date and customer name.</li>
-   <li data-id="Untuk setiap barang: Nama Barang, Kuantitas, dan Harga Satuan atau Total. Harga sudah termasuk PPN.">For every item: name, quantity, and unit price or total. Prices include PPN.</li>
-   <li data-id="Jangan menyimpan ulang CSV di Excel, karena digit terakhir NIK bisa berubah.">Don't re-save the CSV in Excel, because the last digit of a NIK can change.</li></ol></section>
+  <section><h2 data-id="Yang dibaca dari PDF">What is read from the PDF</h2><ol>
+   <li data-id="Satu PDF berisi satu faktur. No. Faktur menjadi Referensi di Coretax.">One PDF holds one invoice. The invoice number becomes the Referensi in Coretax.</li>
+   <li data-id="Nama di bawah Bill To dicocokkan dengan master data untuk mendapatkan nama KTP, NIK/NPWP, dan alamat.">The name under Bill To is matched to the master data to get the ID name, NIK/NPWP and address.</li>
+   <li data-id="Semua barang dibaca, dan jumlahnya dicocokkan dengan Total Invoice. Satuan selalu Piece.">Every item is read and checked against Total Invoice. The unit is always Piece.</li></ol></section>
   <section><h2 data-id="Cara hitung">How it is calculated</h2><ol>
    <li data-id="DPP = harga setelah diskon ÷ 1,11, dibulatkan ke atas per barang.">DPP = price after discount ÷ 1.11, rounded up per item.</li>
    <li data-id="PPN = DPP × 11%, dibulatkan ke atas per barang.">PPN = DPP × 11%, rounded up per item.</li>
@@ -267,22 +266,10 @@ $('dls').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const
  try{note=await deliver(f,!!b.dataset.y)+(save==='xml'&&!b.dataset.y?L(' Import it in Coretax.',' Impor file ini di Coretax.'):'');mark(f.a)}catch(x){note=failed(x)}
  draw()};
 
-/* ==== Digunggung tab: Accurate 5 invoice CSV (prices include PPN) + customer master CSV -> TaxInvoiceBulk ==== */
+/* ==== Digunggung tab: Accurate 5 invoice PDF (one invoice per file, prices include PPN) + customer master CSV -> TaxInvoiceBulk ==== */
 const blank=()=>({inv:new Map,sel:new Set,open:new Set,bad:[],sample:false});
-let G=blank(),gchip='all',gnote='',mfail=null,M=get('master',[]),alias=get('alias',{}),gdone=get('gdone',{}),maps=get('maps',{}),gprob=null;
+let G=blank(),gchip='all',gnote='',mfail=null,M=get('master',[]),alias=get('alias',{}),gdone=get('gdone',{}),gprob=null;
 const nk=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
-/* accepted column titles, best match first */
-const COL={
- date:'tglfaktur tanggalfaktur tglinvoice tanggalinvoice invoicedate tanggal tgl date tgltransaksi tanggaltransaksi',
- no:'nofaktur nomorfaktur noinvoice nomorinvoice invoiceno invoicenumber nofakturpenjualan nomorfakturpenjualan nobukti nomor nomortransaksi notransaksi invoice faktur nonota nota',
- cust:'namapelanggan pelanggan customername customer namacustomer namapembeli pembeli tagihanke kepada billto',
- item:'namabarang namabrg deskripsibarang barang keteranganbarang namaitem itemname itemdescription namaproduk produk barangjasa namabarangjasa deskripsi description uraian item keterangan',
- qty:'kuantitas qty quantity kts kwantitas banyaknya banyak jumlahbarang jumlahunit jmlbarang jml jumlah',
- price:'hargasatuan hrgsatuan hrg hargaunit unitprice hargajual harga price hargabarang hargarp',
- disc:'diskon disc discount potongan diskonrp discrp diskonbarang itemdisc nilaidiskon jumlahdiskon totaldiskon diskonpersen',
- amt:'totalharga jumlahharga total totalamount amount nilaipenjualan nilaijual subtotal jumlahrp totalrp nilai nilaifaktur totalfaktur jumlah'};
-for(const k in COL)COL[k]=COL[k].split(' ');
-const TITLE={date:['Invoice date','Tanggal faktur'],no:['Invoice number','No. Faktur'],item:['Item name','Nama Barang'],qty:['Quantity','Kuantitas'],price:['Unit price or Total','Harga Satuan atau Total']};
 const flip=x=>{const t=String(x??'').trim();return /^\d+[.,]\d{3}$/.test(t)?money(t.replace(',','.'),true):null};
 /* money typed in either 1.234.567,89 or 1,234,567.89 style; force=true reads a lone dot as the decimal sign */
 function money(x,force){let t=String(x??'').replace(/rp|idr|\s/gi,''),neg=false;if(!t)return null;if(/^\(.*\)$/.test(t)){neg=true;t=t.slice(1,-1)}if(t[0]==='-'){neg=!neg;t=t.slice(1)}
@@ -296,45 +283,61 @@ function dateOf(x,us){const t=String(x??'').trim();let m;if(m=/^(\d{4})[-\/.](\d
  if(m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})(?!\d)/.exec(t))return us?ymd(+m[3],+m[1],+m[2]):ymd(+m[3],+m[2],+m[1]);
  if(m=/^(\d{1,2})[-\/ ]+([a-z]{3})[a-z]*[-\/ ,]+(\d{4}|\d{2})(?!\d)/i.exec(t)){const k=MON[m[2].toLowerCase()];return k?ymd(+m[3],k,+m[1]):''}return''}
 const filled=x=>x!==undefined&&x!==null&&String(x).trim()!=='';
-function heads(row){const h={};for(const f in COL){let best=99;row.forEach((x,c)=>{const i=COL[f].indexOf(nk(x));if(i>=0&&i<best){best=i;h[f]=c}})}
- if(h.qty!==undefined&&h.qty===h.amt){if(h.price!==undefined)delete h.amt;else delete h.qty}return h}
-const hmiss=h=>['item','qty'].filter(f=>h[f]===undefined).concat(h.price===undefined&&h.amt===undefined?['price']:[]);
-/* printed layouts shift values away from their title, so a stray cell goes to the nearest empty title */
-function picker(row){const cs=[];row.forEach((x,c)=>{if(filled(x))cs.push(c)});return data=>{const o={};data.forEach((x,c)=>{if(filled(x)&&cs.includes(c))o[c]=x});
- data.forEach((x,c)=>{if(!filled(x)||cs.includes(c))return;const s=cs.reduce((a,k)=>Math.abs(k-c)<Math.abs(a-c)?k:a,cs[0]);if(!(s in o))o[s]=x});return o}}
-/* "No. Faktur : INV-1", in one cell or in the next one, above the item table */
-function label(row,f){for(let c=0;c<row.length;c++){const x=String(row[c]??''),k=x.indexOf(':'),head=nk(k>=0?x.slice(0,k):x);if(!COL[f].includes(head))continue;
-  if(k>=0&&x.slice(k+1).trim())return x.slice(k+1).trim();for(let j=c+1;j<row.length;j++){const y=String(row[j]??'').replace(/^\s*:/,'').trim();if(y)return Object.values(COL).some(a=>a.includes(nk(y)))?'':y}}return''}
-function iparse(text,map){const R=icsv(text),rows=[],tot=[],fixed=map?.fixed||{};let h=map?.h||null,pick=map?(x=>x):null,pct=false,near=null,seen=[],cur={...fixed};
- for(const[ri,row]of R.entries()){if(map&&ri<=map.start)continue;const t=heads(row),m=map?['x']:hmiss(t);if(map&&map.sig&&nk(row.join(''))===map.sig)continue;if(Object.keys(t).length>1&&(!near||m.length<near.length)){near=m;seen=row.filter(filled).map(x=>clean(x))}
-  if(!m.length){h=t;pick=picker(row);pct=t.disc!==undefined&&/%|persen/i.test(row[t.disc]);continue}
-  const cells=row.filter(filled);if(!cells.length)continue;
-  if(!h||(cells.length<=6&&!cells.some(x=>money(x)!==null&&!/^\d{1,2}$/.test(x)))){let hit=false;for(const f of['no','date','cust']){const x=label(row,f);if(x){cur[f]=x;hit=true}}if(hit)continue}
-  if(!h){if(cells.length===1)cur.group=clean(cells[0]);continue}
-  const o=pick(row),v=f=>h[f]===undefined?undefined:o[h[f]];
-  if(cells.length===1&&money(cells[0])===null&&!/total/i.test(cells[0])&&!filled(v('no'))&&!filled(v('date'))){if(h.cust===undefined)cur.group=clean(cells[0]);continue}
-  if(cells.some(x=>/^\s*(sub|grand)?\s*-?\s*(total|jumlah)\b/i.test(x))){const a=money(v('amt')??cells[cells.length-1]);if(a!==null)tot.push(a);continue}
-  if(filled(v('no'))&&cur.no!==v('no')&&h.no!==undefined){cur={...fixed,no:v('no'),group:cur.group}}
-  for(const f of['date','cust'])if(filled(v(f))&&h[f]!==undefined)cur[f]=v(f);
-  if(!filled(v('item'))){continue}
-  if(!filled(v('qty'))&&!filled(v('price'))&&!filled(v('amt')))continue;if(map&&money(v('amt'))===null&&money(v('price'))===null)continue;
-  rows.push({at:row.at,no:ref(cur.no),date:cur.date,cust:clean(cur.cust??cur.group??''),item:clean(v('item')),qty:map&&h.qty===undefined?'1':v('qty'),price:v('price'),disc:v('disc'),amt:v('amt'),pct})}
- if(!h||!rows.length)return{miss:h?[]:near||['no','date','item','qty','price'],seen};
- const miss=[];if(rows.every(r=>!r.no))miss.push('no');if(rows.every(r=>!filled(r.date)))miss.push('date');if(miss.length)return{miss,seen};
- let a=false,b=false;for(const r of rows){const m=/^\s*(\d{1,2})[-\/.](\d{1,2})[-\/.]\d/.exec(r.date??'');if(m){if(+m[2]>12)a=true;if(+m[1]>12)b=true}}
- return{rows,tot,us:a&&!b}}
 
+/* ---- invoice PDF: text with its position on the page, read by pdf.js ---- */
+let pdfjs;const reader=()=>pdfjs??=import(new URL('vendor/pdf.min.mjs',document.baseURI).href).then(m=>{m.GlobalWorkerOptions.workerSrc=new URL('vendor/pdf.worker.min.mjs',document.baseURI).href;return m}).catch(e=>{pdfjs=null;throw e});
+async function pages(buf){const L=await reader(),task=L.getDocument({data:new Uint8Array(buf),isEvalSupported:false,verbosity:0}),doc=await task.promise,out=[];
+ for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1}),c=await pg.getTextContent();
+  out.push(c.items.filter(t=>t.str?.trim()).map(t=>{const[x,y]=vp.convertToViewportPoint(t.transform[4],t.transform[5]);return{x,y,r:x+t.width,c:x+t.width/2,s:clean(t.str)}}))}
+ await task.destroy();return out}
+/* pieces of text on one line, left to right */
+const rowsOf=a=>{const R=[];for(const t of[...a].sort((p,q)=>p.y-q.y)){const l=R[R.length-1];if(l&&t.y-l.y<=4)l.t.push(t);else R.push({y:t.y,t:[t]})}for(const l of R)l.t.sort((p,q)=>p.x-q.x);return R};
+const T4={desc:/^(item ?description|deskripsi( barang)?|nama barang|keterangan)$/i,qty:/^(qty|kts|kuantitas|quantity)\.?$/i,unit:/^(satuan|unit)$/i,price:/^(unit ?price|harga( satuan)?|@ ?harga)$/i,disc:/^(disc|diskon)\.? ?%?$/i,amt:/^(amount|jumlah|total)$/i,code:/^(item|kode( barang)?)$/i};
+/* joins words that a PDF writes separately, such as "Unit" + "Price" */
+const titles=l=>{const h={};for(let i=0;i<l.t.length;i++)for(let j=Math.min(l.t.length,i+3);j>i;j--){const g=l.t.slice(i,j),x=g.map(t=>t.s).join(' ');if(g.some((t,k)=>k&&t.x-g[k-1].r>9))continue;const f=Object.keys(T4).find(k=>!h[k]&&T4[k].test(x));if(f){h[f]={x:g[0].x,r:g[g.length-1].r};h[f].c=(h[f].x+h[f].r)/2;i=j-1;break}}return h};
+function pdfinvoice(P){const e=[],items=[],sum={};let date='',no='',cust='',seen=false;
+ for(const pg of P){const R=rowsOf(pg);let hi=-1,h=null;for(const[i,l]of R.entries()){const t=titles(l);if(t.desc&&t.qty&&t.price&&t.amt){hi=i;h=t;break}}
+  const foot=/^(sub ?total|discount|diskon|ppn|total invoice|total faktur|total)\s*:?\s*([\d.,]*)$/i;
+  for(const l of R)for(const[i,t]of l.t.entries()){const x=l.t[i+1]&&!foot.test(t.s)?t.s+' '+l.t[i+1].s:t.s,m=foot.exec(t.s)||(/:$/.test(x)&&foot.exec(x));if(!m||(hi>=0&&l.y<=R[hi].y+4))continue;const k=m[1].toLowerCase().replace(/\s/g,''),v=m[2]||[...l.t].reverse().find(q=>q.x>t.x&&money(q.s)!==null)?.s;if(v!==undefined&&money(v)!==null)sum[k]??=money(v)}
+  if(hi<0)continue;seen=true;const top=pg.filter(t=>t.y<R[hi].y-4);
+  if(!date){for(const l of rowsOf(top)){const x=l.t.map(t=>t.s).join(' '),m=/\d{1,2}[\s\/-]+(?:[a-z]{3,9}|\d{1,2})[\s\/-]+\d{4}/i.exec(x);if(m&&dateOf(m[0])){date=m[0];const n=/\b([A-Z]{2,}[-\/.]?[\w\-\/.]*\d)\b/.exec(x.slice(m.index+m[0].length));if(n)no=n[1]}}}
+  if(!no){const m=/\bINV[-\/. ]?\d[\w\-\/.]*/i.exec(top.map(t=>t.s).join('  '));if(m)no=m[0]}
+  if(!cust){const w=rowsOf(top).flatMap(l=>l.t.map((t,i)=>({y:l.y,x:t.x,r:t.r,s:l.t[i+1]?t.s+' '+l.t[i+1].s:t.s,one:t.s}))),b=w.find(t=>/^(bill to|kepada|tagihan ke|pelanggan)\b/i.test(t.s)||/^(bill to|kepada|pelanggan)$/i.test(t.one));
+   if(b){const l=rowsOf(top.filter(t=>t.y>b.y+4&&t.x<b.r+10&&t.x<h.qty.x+20)).find(l=>l.t.length);if(l)cust=l.t.map(t=>t.s).join(' ')}}
+  const end=Math.min(...R.slice(hi+1).filter(l=>l.t.some(t=>/^(sub\b|sub ?total|terbilang|total invoice|diantar oleh)/i.test(t.s))).map(l=>l.y),1e9);let cur=null;
+  for(const l of R.slice(hi+1)){if(l.y>=end-3)break;const cols={qty:[],unit:[],price:[],disc:[],amt:[]},left=[],lim=(h.unit||h.price).x-14;
+   for(const t of l.t){if(t.x>=lim||t.c>=lim+6){const k=Object.keys(cols).filter(k=>h[k]&&k!=='qty').reduce((a,k)=>Math.abs(h[k].c-t.c)<Math.abs(h[a].c-t.c)?k:a,h.unit?'unit':'price');cols[k].push(t.s)}else left.push(t)}
+   let q=left.filter(t=>/^[\d.,]+$/.test(t.s)&&Math.abs(t.c-h.qty.c)<26).sort((a,b)=>Math.abs(a.c-h.qty.c)-Math.abs(b.c-h.qty.c))[0];if(q)left.splice(left.indexOf(q),1);
+   /* a long name that touches the quantity arrives as one piece */
+   else{const z=left[left.length-1],m=z&&z.r>h.qty.c&&/^(.*\S)\s+([\d.,]+)$/.exec(z.s);if(m){z.s=m[1];q={s:m[2]}}}
+  
+   const n=left[0]&&/^\d{1,3}$/.test(left[0].s)&&left[0].r<(h.code?h.code.x:h.desc.x)&&left.shift(),code=h.code&&left[0]&&left[0].x<h.code.r?left.shift().s:'',name=left.map(t=>t.s).join(' '),amt=cols.amt.join('');
+   if(n){cur={at:+n.s,no:'',code,item:name,qty:q?.s,unit:cols.unit.join(' '),price:cols.price.join(''),disc:cols.disc.join('')||'0',amt};items.push(cur)}
+   else if(name&&cur&&!q&&!amt&&!code)cur.item+=' '+name;
+   else if(name||q||amt||code)e.push([`A line in the item table could not be read: "${l.t.map(t=>t.s).join(' ')}".`,`Ada baris barang yang tidak terbaca: "${l.t.map(t=>t.s).join(' ')}".`])}}
+ if(!P.some(x=>x.length))return{fail:['This PDF is a scanned picture. Export the invoice from Accurate to PDF again.','PDF ini berupa gambar hasil scan. Ekspor ulang faktur dari Accurate ke PDF.']};
+ if(!seen||!items.length)return{fail:['No item table (Item Description, Qty, Unit Price, Amount) was found in this PDF.','Tabel barang (Item Description, Qty, Unit Price, Amount) tidak ditemukan di PDF ini.']};
+ if(!no)return{fail:['The invoice number was not found.','No. Faktur tidak ditemukan.']};
+ if(items.some((x,i)=>x.at!==i+1))e.push(['The item numbers are not in order, so an item may be missing.','Nomor urut barang tidak berurutan, mungkin ada barang yang terlewat.']);
+ const total=items.reduce((a,x)=>a+(money(x.amt)??0n),0n),st=sum.subtotal,ti=sum.totalinvoice??sum.totalfaktur??sum.total;
+ if(st===undefined&&ti===undefined)e.push(['The invoice total was not found.','Total faktur tidak ditemukan.']);
+ for(const t of[st,ti])if(t!==undefined&&t!==total){e.push([`The items add up to ${rp(total)}, but the invoice says ${rp(t)}.`,`Jumlah barang ${rp(total)}, tetapi di faktur tertulis ${rp(t)}.`]);break}
+ if((sum.discount??sum.diskon??0n)!==0n||items.some(x=>money(x.disc.replace('%',''))!==0n))e.push(['This invoice has a discount, which is not supported.','Faktur ini memuat diskon, yang belum didukung.']);
+ if((sum.ppn??0n)!==0n)e.push(['This invoice lists PPN separately, so its prices do not include PPN.','Faktur ini memuat PPN terpisah, jadi harganya belum termasuk PPN.']);
+ const u=[...new Set(items.map(x=>x.unit).filter(x=>!/^(pcs?|piece|)\.?$/i.test(x)))];if(u.length)e.push([`Unit ${u.join(', ')} is not PCS.`,`Satuan ${u.join(', ')} bukan PCS.`]);
+ return{ref:ref(no),cust:clean(cust),probs:e,ls:items.map(x=>({at:x.at,no:ref(no),date,cust:clean(cust),item:x.item,qty:x.qty,price:x.price,disc:'',amt:x.amt}))}}
 /* the separator is the one that splits the most rows; the first line is often just a company name */
 function icsv(t){t=t.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/^sep=.\n/i,'');const l=t.split('\n').slice(0,60).map(x=>x.replace(/"[^"]*"/g,'')),n=d=>l.reduce((a,x)=>a+(x.split(d).length>2?1000:0)+x.split(d).length-1,0),d=[';','\t','|',','].sort((a,b)=>n(b)-n(a))[0];return csv(t,d)}
 /* ---- master data ---- */
-const MC={c:'namapelanggan pelanggan customer customername namacustomer namatoko toko namausaha'.split(' '),n:'namaktp namasesuaiktp namanik namanpwp namawajibpajak namapajak namapemilik pemilik atasnama namalengkap namasesuainik namasesuainpwp'.split(' '),a:'alamat alamatktp alamatpajak alamatnpwp alamatnik alamatlengkap address'.split(' ')};
+const MC={c:'namapelanggan pelanggan customer customername namacustomer namatoko toko namausaha'.split(' '),n:'namaktp namasesuaiktp namanik namanpwp namawajibpajak namapajak namapemilik pemilik atasnama namalengkap namasesuainik namasesuainpwp nama'.split(' '),a:'alamat alamatktp alamatpajak alamatnpwp alamatnik alamatlengkap address'.split(' ')};
 const digits=x=>String(x??'').replace(/[^0-9]/g,''),sci=x=>/^\s*\d[.,]\d+E\+?\d+\s*$/i.test(x??''),idish=x=>sci(x)||(/^[\s'"=]*[\d.\-\s]+["\s]*$/.test(x??'')&&[15,16].includes(digits(x).length));
 function mparse(text){const R=icsv(text).filter(r=>r.some(filled)),W=Math.max(0,...R.map(r=>r.length)),cnt=[...Array(W).keys()].map(c=>R.filter(r=>idish(r[c])).length),ids=[...cnt.keys()].filter(c=>cnt[c]>0);if(!ids.length)return null;
  const first=R.findIndex(r=>ids.some(c=>idish(r[c]))),H=R[first-1]||[],D=R.slice(first),find=l=>{let b=99,at;H.forEach((x,c)=>{const i=l.indexOf(nk(x));if(i>=0&&i<b){b=i;at=c}});return at};
- const txt=c=>D.filter(r=>/[a-z]/i.test(r[c]??'')).length*2>=D.length,left=[],right=[];for(let c=0;c<W;c++)if(!ids.includes(c)&&txt(c))(c<ids[0]?left:right).push(c);
- let c=find(MC.c),n=find(MC.n),a=find(MC.a);const used=()=>[c,n,a];c??=left.find(x=>!used().includes(x));n??=left.filter(x=>!used().includes(x)).pop()??c;a??=right.find(x=>!used().includes(x));if(c===undefined)return null;
+ const txt=c=>D.filter(r=>/[a-z]/i.test(r[c]??'')).length*3>=D.length,left=[],right=[];for(let c=0;c<W;c++)if(!ids.includes(c)&&txt(c))(c<ids[0]?left:right).push(c);
+ let c=find(MC.c),n=find(MC.n),a=find(MC.a);const used=()=>[c,n,a];const adr=c=>D.reduce((a,r)=>a+(/\b(jl|jln|jalan|rt|rw|desa|kec|kab|dusun|ds|dk|no)\b/i.test(r[c]??'')?3:0)+Math.min(2,(r[c]??'').length/30),0);
+ c??=[...left,...right].find(x=>!used().includes(x));a??=[...left,...right].filter(x=>!used().includes(x)).sort((x,y)=>adr(y)-adr(x)).find((x,i,A)=>right.includes(x)||A.length>1);n??=[...left,...right].find(x=>!used().includes(x))??c;c??=n;if(c===undefined)return null;
  const out=[];for(const r of D){const k=clean(r[c]);if(!k)continue;const got=ids.filter(i=>filled(r[i])).map(i=>{let d=digits(r[i]);const T=nk(H[i]),lost=sci(r[i]);let t=/npwp/.test(T)&&!/nik|ktp/.test(T)?'TIN':/nik|ktp/.test(T)&&!/npwp/.test(T)?'National ID':'';if(d.length===15)d='0'+d;if(d[0]==='0')t='TIN';t||=d.startsWith('1000')?'TIN':'National ID';return{id:lost?'':d,t,lost,ok:!lost&&/^\d{16}$/.test(d)&&!/^0+$/.test(d)}}),g=got.find(x=>x.ok&&x.t==='TIN')||got.find(x=>x.ok)||got[0]||{id:'',t:'National ID'};
-  out.push({c:k,n:clean(r[n])||k,id:g.id,t:g.t,lost:!!g.lost,a:a===undefined?'':clean(r[a])})}
+  out.push({k:[...new Set(r.map(nk).filter(x=>/[a-z]/.test(x)))],c:k,n:clean(r[n])||k,id:g.id,t:g.t,lost:!!g.lost,a:a===undefined?'':clean(r[a])})}
  return out.length?out:null}
 /* Excel keeps 15 digits, so a re-saved file ends every 16-digit number with 0 */
 const mzero=()=>{const a=M.filter(m=>m.id);return a.length>2&&a.every(m=>m.id.endsWith('0'))};
@@ -350,27 +353,25 @@ function line(r){const c=x=>[money(x),flip(x)].filter(x=>x!==null),A=filled(r.am
  if(A===undefined){const q=Q[0],p=P[0],g=p*q/10000n;return q>0n?{q,p,amt:g-cut(g,D[0])}:null}
  for(const q of Q)for(const p of P)for(const d of D){const g=p*q/10000n;for(const x of[cut(g,d),cut(g,d)*q/10000n])if(q>0n&&abs(g-x-A)<=10000n)return{q,p,amt:A}}
  const q=Q[0],p=P[0];return q>0n&&p*q/10000n>A?{q,p,amt:A,odd:true}:null}
-function gmaster(v){const k=nk(v.cust),to=G.pick?.[v.ref]??alias[k],w=to??k;return w?M.filter(m=>nk(m.c)===w):[]}
+function gmaster(v){const k=nk(v.cust),to=G.pick?.[v.ref]??alias[k],w=to??k;if(!w)return[];const a=M.filter(m=>nk(m.c)===w);return a.length?a:M.filter(m=>m.k?.includes(w))}
 function gbuild(v){const e=[],w=[],n=[];Object.assign(v,{e,w,n,items:[],dpp:0n,ot:0n,vat:0n,paid:0n,tku:'000000'});
  const ds=new Set(v.ls.map(r=>dateOf(r.date,v.us)));v.date=[...ds][0]||'';if(ds.has(''))e.push(['The invoice date could not be read.','Tanggal faktur tidak terbaca.']);else if(ds.size>1)e.push(['This invoice has more than one date.','Faktur ini punya lebih dari satu tanggal.']);
  else{const[y,m]=v.date.split('-');if(new Date>new Date(+y,+m,21))w.push(['The upload deadline (the 20th of the following month) has passed.','Batas unggah (tanggal 20 bulan berikutnya) sudah lewat.'])}
  if(new Set(v.ls.map(r=>nk(r.cust)).filter(Boolean)).size>1)e.push(['This invoice has more than one customer.','Faktur ini punya lebih dari satu pelanggan.']);
  const ms=gmaster(v),m=ms[0];v.found=!!m;v.name=m?.n||'';v.id=m?.id||'';v.type=m?.t||'National ID';v.addr=m?.a||'';
  if(!M.length)e.push(['Upload the customer master data first.','Unggah master data pelanggan dulu.']);
- else if(!m)e.push([v.cust?`"${v.cust}" is not in the master data. Click the invoice number to choose the customer.`:'The CSV has no customer name. Click the invoice number to choose the customer.',v.cust?`"${v.cust}" tidak ada di master data. Klik nomor faktur untuk memilih pelanggan.`:'CSV tidak memuat nama pelanggan. Klik nomor faktur untuk memilih pelanggan.']);
+ else if(!m)e.push([v.cust?`"${v.cust}" is not in the master data. Click the invoice number to choose the customer.`:'The PDF has no customer name. Click the invoice number to choose the customer.',v.cust?`"${v.cust}" tidak ada di master data. Klik nomor faktur untuk memilih pelanggan.`:'PDF tidak memuat nama pelanggan. Klik nomor faktur untuk memilih pelanggan.']);
  else{if(new Set(ms.map(x=>x.id)).size>1)e.push(['The master data has two different ID numbers for this customer.','Master data memuat dua nomor NIK/NPWP berbeda untuk pelanggan ini.']);
   if(m.lost)e.push(['The NIK/NPWP was shortened by Excel (such as 3.3E+15). Export the master data again without opening it in Excel.','NIK/NPWP terpotong oleh Excel (seperti 3,3E+15). Ekspor ulang master data tanpa membukanya di Excel.']);
   else if(!/^\d{16}$/.test(v.id)||/^0+$/.test(v.id))e.push(['The NIK/NPWP in the master data is not 16 digits.','NIK/NPWP di master data bukan 16 digit.']);
   else if(v.type==='TIN'?v.id[0]==='0'&&!luhn(v.id):!nikOk(v.id))w.push(['The NIK/NPWP looks wrong. Compare it with the ID card.','NIK/NPWP tampak keliru. Cocokkan dengan kartunya.']);
   if(!v.addr)(v.type==='TIN'?w:e).push(['The address is empty in the master data.','Alamat kosong di master data.'])}
- const bad=[];let zero=0,odd=0;for(const r of v.ls){const x=line(r);if(!x||x.amt<0n){bad.push(r.at);continue}if(x.amt===0n){zero++;continue}if(x.odd)odd++;
+ e.push(...(v.probs||[]));const bad=[];let zero=0,odd=0;for(const r of v.ls){const x=line(r);if(!x||x.amt<0n){bad.push(r.at);continue}if(x.amt===0n){zero++;continue}if(x.odd)odd++;
   const base=upRp(x.amt*100n,111n),q=x.q,a=up(x.p*100n,11100n)*100n,b=up(base*10000n,q*100n)*100n,p=a>b?a:b,ot=upRp(base*11n,12n),vat=upRp(base*11n,100n);
   v.items.push({name:r.item,p,q,disc:cents(p*q/10000n)-base,base,ot,vat,paid:x.amt});v.dpp+=base;v.ot+=ot;v.vat+=vat;v.paid+=x.amt}
- if(bad.length)e.push([`Quantity, price and total don't add up, or are negative (CSV line ${bad.join(', ')}).`,`Kuantitas, harga, dan total tidak cocok atau bernilai minus (baris CSV ${bad.join(', ')}).`]);
+ if(bad.length)e.push([`Quantity, price and total don't add up, or are negative (item ${bad.join(', ')}).`,`Kuantitas, harga, dan total tidak cocok atau bernilai minus (barang no. ${bad.join(', ')}).`]);
  else if(!v.items.length)e.push(['There are no items to export.','Tidak ada barang untuk diekspor.']);
- if(odd)w.push([`${odd} item(s) cost less than price × quantity. The difference is treated as a discount.`,`${odd} barang lebih murah dari harga × kuantitas. Selisihnya dianggap diskon.`]);
- if(v.off)w.push(['The items don\'t add up to the total in the CSV. There may be a discount or extra cost on the whole invoice.','Jumlah barang tidak sama dengan total di CSV. Mungkin ada diskon atau biaya tambahan untuk seluruh faktur.']);
- if(v.net)w.push(['This CSV already lists PPN separately, so its prices may not include PPN. If so, use the Faktur Keluaran tab.','CSV ini sudah memuat PPN terpisah, jadi harganya mungkin belum termasuk PPN. Jika benar, gunakan tab Faktur Keluaran.']);
+ if(odd)e.push([`${odd} item(s): price × quantity is not the amount.`,`${odd} barang: harga × kuantitas tidak sama dengan jumlahnya.`]);
  if(zero)n.push([`${zero} item line(s) priced Rp0 are left out.`,`${zero} baris barang seharga Rp0 tidak disertakan.`]);
  const k=seller().tin+'|'+v.ref;v.dl=!G.sample&&gdone[k];if(!G.sample&&!v.dl&&(done[k]||(!isSample&&inv.some(x=>x.ref===v.ref))))e.push(['This invoice is already in the Faktur Keluaran tab.','Faktur ini sudah ada di tab Faktur Keluaran.']);
  v.st=e.length?'err':w.length?'warn':'ok';return v}
@@ -398,51 +399,25 @@ function gdraw(){const A0=gall(),has=A0.length>0;
  $('gsum').textContent=S.length?`${S.length} ${L('ticked','dicentang')} · DPP ${rp(add('dpp'))} · PPN ${rp(add('vat'))} · ${L('rounding','pembulatan')} +${rp(diff)}`:L('Tick the invoices you want to export.','Centang faktur yang ingin diekspor.');
  const dis=!s.ok||G.sample?'disabled':'';$('gdls').innerHTML=gmonths().map(([k,a])=>save==='none'?`<button data-y="${k}" ${dis}>${L('Copy XML','Salin XML')} ${mon(k)}</button>`:`<button class="main" data-d="${k}" ${dis}>${L('Download','Unduh')} ${save==='zip'?'ZIP':'XML'} ${mon(k)} (${a.length})</button>`).join('');
  $('gbarmsg').textContent=G.sample?L('Sample data cannot be exported. Choose your own CSV.','Data contoh tidak bisa diekspor. Pilih CSV Anda.'):S.length&&!s.ok?L('Enter the seller NPWP above to export.','Isi NPWP penjual di atas untuk mengekspor.'):gnote}
-const saved=text=>{const R=icsv(text);for(const[i,x]of R.entries()){const q=nk(x.join('')),m=q&&maps[q];if(m)return{h:m,start:i,sig:q,fixed:{}}}};
-function fkrows(text){const rows=[];for(const v of parse(text)||[])for(const o of v.of){const c=x=>num(x)??0n;rows.push({at:o.at,no:ref(v.h[18])||clean(v.h[3]),date:v.h[6],cust:clean(v.h[8]),item:clean(o[2]),qty:o[4],price:o[3],disc:o[6],amt:c(o[5])?out(c(o[5])-c(o[6])):undefined,net:c(o[8])>0n&&abs(c(o[8])-c(o[7])*11n/100n)<20000n})}return rows.length?{rows,tot:[],us:false}:null}
-function gadd(text,name,use){const p=(!use&&fkrows(text))||iparse(text,use||undefined);if(!p.rows){const o=!use&&saved(text);if(o)return gadd(text,name,o);
-  G.bad.push({name,text,miss:p.miss,use,t:p.miss.length?[`columns not recognised: ${p.miss.map(k=>TITLE[k][0]).join(', ')}.`,`kolom tidak dikenali: ${p.miss.map(k=>TITLE[k][1]).join(', ')}.`]:['no item rows were found.','baris barang tidak ditemukan.']});return[]}
- const map=new Map;for(const r of p.rows){const v=map.get(r.no)||{ref:r.no,cust:r.cust,ls:[],us:p.us,file:name,net:r.net};v.cust||=r.cust;v.ls.push(r);map.set(r.no,v)}
- if(p.tot.length){const s=v=>v.ls.reduce((a,r)=>a+(line(r)?.amt??0n),0n),all=[...map.values()].reduce((a,v)=>a+s(v),0n),near=(a,b)=>abs(a-b)<=10000n,grand=p.tot[p.tot.length-1];if(!near(grand,all))for(const v of map.values())if(!p.tot.some(t=>near(t,s(v))))v.off=true}
- for(const[k,v]of map){if(!k)G.bad.push({name,t:['some rows have no invoice number and were left out.','ada baris tanpa nomor faktur yang tidak disertakan.']});else G.inv.set(k,v)}return[...map.keys()].filter(Boolean)}
 async function txt(f){const b=await f.arrayBuffer(),u=new Uint8Array(b);if((u[0]===0x50&&u[1]===0x4B)||(u[0]===0xD0&&u[1]===0xCF))return null;try{return new TextDecoder((u[0]===0xFF&&u[1]===0xFE)||(u.length>3&&u[1]===0&&u[3]===0)?'utf-16le':'utf-8',{fatal:true}).decode(b)}catch{return new TextDecoder('windows-1252').decode(b)}}
+const isPdf=async f=>new TextDecoder('latin1').decode(await f.slice(0,1024).arrayBuffer()).includes('%PDF-');
 const XLS=['This is an Excel file. Export it as CSV.','Ini file Excel. Ekspor sebagai CSV.'];
 let pend={m:null,i:[]};
 const names=()=>{$('mpickname').textContent=pend.m?L('Chosen: ','Dipilih: ')+pend.m.name:'';$('ipick').textContent=pend.i.length?L('Chosen: ','Dipilih: ')+pend.i.map(f=>f.name).join(', '):'';$('gclear').hidden=!G.inv.size&&!G.bad.length&&!pend.i.length};
 /* files dropped together are sorted by content */
-async function gdropped(fs){for(const f of fs){const t=await txt(f).catch(()=>null);if(t!==null&&!isInvoice(t)&&mparse(t))pend.m=f;else pend.i=[...pend.i.filter(x=>x.name!==f.name),f]}names()}
+async function gdropped(fs){for(const f of fs){if(!await isPdf(f))pend.m=f;else pend.i=[...pend.i.filter(x=>x.name!==f.name),f]}names()}
 async function gprocess(){const b=$('ggo');b.disabled=true;gnote='';gprob=null;
- try{if(!pend.m&&!pend.i.length){gprob=G.inv.size?null:['Choose the CSV files first.','Pilih file CSV dulu.'];return}
-  if(G.sample){G=blank();M=get('master',[])}G.bad=[];gchip='all';let mt=pend.m?await txt(pend.m):undefined;const its=[];for(const f of pend.i)its.push([f.name,await txt(f)]);
-  /* the two files were chosen the wrong way round */
-  if(mt&&its.length===1&&its[0][1]&&isInvoice(mt)&&!isInvoice(its[0][1])&&mparse(its[0][1])){const x=its[0][1];its[0]=[pend.m.name,mt];mt=x}
-  if(mt!==undefined)mset(mt);const R=new Set;for(const[n,t]of its){if(t===null)G.bad.push({name:n,t:XLS});else for(const k of gadd(t,n))R.add(k)}
-  gre(R);if(!its.length&&!G.inv.size)gprob=['Master data is ready. Now choose the invoice CSV and click PROCESS.','Master data siap. Sekarang pilih CSV faktur lalu klik PROCESS.']}
+ try{if(!pend.m&&!pend.i.length){gprob=G.inv.size?null:['Choose the files first.','Pilih file dulu.'];return}
+  if(G.sample){G=blank();M=get('master',[])}G.bad=[];gchip='all';if(pend.m)mset(await isPdf(pend.m)?'':await txt(pend.m));const R=new Set;
+  for(const f of pend.i){if(!await isPdf(f)){G.bad.push({name:f.name,t:['this is not a PDF.','ini bukan PDF.']});continue}
+   const P=await pages(await f.arrayBuffer()).catch(x=>{if(/PasswordException/.test(x?.name))return'locked';if(/InvalidPDF|MissingPDF/.test(x?.name))return'broken';throw x});
+   if(typeof P==='string'){G.bad.push({name:f.name,t:P==='locked'?['this PDF needs a password.','PDF ini memakai kata sandi.']:['this PDF is damaged.','PDF ini rusak.']});continue}
+   const v=pdfinvoice(P);if(v.fail)G.bad.push({name:f.name,t:v.fail});else{G.inv.set(v.ref,v);R.add(v.ref)}}
+  gre(R);if(!pend.i.length&&!G.inv.size)gprob=['Master data is ready. Now choose the invoice PDF and click PROCESS.','Master data siap. Sekarang pilih PDF faktur lalu klik PROCESS.']}
  catch(x){console.error(x);gprob=[`The file could not be processed (${x.message}).`,`File tidak bisa diproses (${x.message}).`]}
  finally{b.disabled=false;names();gdraw();const at=[$('gmaps'),$('gwork')].find(e=>!e.hidden&&e.children.length);if((G.inv.size||G.bad.length)&&at)at.scrollIntoView({behavior:'smooth',block:'start'})}}
-/* tells an invoice file from master data, so both can be dropped together */
-const isInvoice=t=>!!parse(t)||icsv(t).some(r=>{const h=heads(r);return!hmiss(h).length||(h.no!==undefined&&h.date!==undefined)});
 function mset(t){const a=t===null?null:mparse(t);if(!a){mfail=t===null?XLS:['No customer name with a 16-digit NIK/NPWP was found in this file.','Tidak ada nama pelanggan dengan NIK/NPWP 16 digit di file ini.'];return}mfail=null;M=a;put('master',M)}
-/* ---- column matching, for a CSV whose titles are not recognised ---- */
-const FL={no:['Invoice number','No. Faktur'],date:['Invoice date','Tanggal faktur'],cust:['Customer name','Nama pelanggan'],item:['Item name','Nama barang'],qty:['Quantity','Kuantitas'],price:['Unit price','Harga satuan'],disc:['Discount','Diskon'],amt:['Line total','Total per barang']};
-const colName=c=>{let t='';for(c++;c;c=Math.floor((c-1)/26))t=String.fromCharCode(65+(c-1)%26)+t;return t};
-function gmapdraw(){$('gmaps').innerHTML=(gprob?`<p class="msg warn" role="alert">${esc(L(...gprob))}</p>`:'')+(mfail?`<p class="msg err" role="alert">${esc(L(...mfail))}</p>`:'')+G.bad.map((b,i)=>{
-  if(!b.text)return`<p class="msg err" role="alert">${esc(b.name)}: ${esc(L(...b.t))}</p>`;
-  const R=b.R??=icsv(b.text).filter(x=>x.some(filled)),W=Math.min(40,Math.max(...R.map(x=>x.length)));
-  if(b.start===undefined){const sc=R.slice(0,30).map(x=>Object.keys(heads(x)).length*100+x.filter(filled).length);b.start=sc.indexOf(Math.max(...sc));b.h=heads(R[b.start]);b.fixed={};for(const x of R.slice(0,b.start))for(const f of['no','date','cust']){const y=label(x,f);if(y)b.fixed[f]??=y}}
-  const H=R[b.start]||[],ex=c=>R.slice(b.start+1).map(x=>x[c]).find(filled)??'',opt=f=>`<option value="">${f==='qty'?L('Not in the file (use 1)','Tidak ada di file (pakai 1)'):L('Not in the file','Tidak ada di file')}</option>`+[...Array(W).keys()].filter(c=>filled(H[c])||filled(ex(c))).map(c=>`<option value="${c}" ${b.h[f]===c?'selected':''}>${esc(colName(c)+': '+(clean(H[c])||'–')+(ex(c)?` (${clean(ex(c)).slice(0,24)})`:''))}</option>`).join('');
-  return`<div class="map" data-b="${i}"><h2>${L('Match the columns of','Cocokkan kolom file')} ${esc(b.name)}</h2><p class="msg err" role="alert">${esc(L(...b.t))}</p>
-  <p>${L('Choose where each value is. This browser remembers it for files with the same titles.','Pilih letak setiap data. Browser ini mengingatnya untuk file dengan judul yang sama.')}</p>
-  <div class="mapf"><label for="ms${i}">${L('Row with the column titles','Baris judul kolom')}<select id="ms${i}" data-start>${R.slice(0,30).map((x,j)=>`<option value="${j}" ${j===b.start?'selected':''}>${j+1}: ${esc(x.filter(filled).map(clean).join(' | ').slice(0,50))}</option>`).join('')}</select></label>
-  ${Object.keys(FL).map(f=>`<label for="m${f}${i}">${L(...FL[f])}<select id="m${f}${i}" data-c="${f}">${opt(f)}</select>${['no','date','cust'].includes(f)&&b.h[f]===undefined?`<input data-fix="${f}" aria-label="${L(...FL[f])}" placeholder="${f==='date'?'DD/MM/YYYY':L('or type it here','atau ketik di sini')}" value="${esc(b.fixed[f]??'')}">`:''}</label>`).join('')}</div>
-  <div class="scroll" tabindex="0"><table>${R.slice(0,12).map((x,j)=>`<tr class="${j===b.start?'hd':''}"><td class="num">${j+1}</td>${[...Array(W).keys()].map(c=>`<td>${esc(clean(x[c]).slice(0,40))}</td>`).join('')}</tr>`).join('')}</table></div>
-  <div class="row"><button class="main" data-use="${i}">${L('Use these columns','Gunakan kolom ini')}</button></div></div>`}).join('')}
-$('gmaps').onchange=e=>{const el=e.target.closest('[data-b]');if(!el)return;const b=G.bad[el.dataset.b],d=e.target.dataset;if(d.start!==undefined){b.start=+e.target.value;b.h=heads(b.R[b.start])}else if(d.c){if(e.target.value==='')delete b.h[d.c];else b.h[d.c]=+e.target.value}else if(d.fix){b.fixed[d.fix]=e.target.value.trim();return}const id=e.target.id;gmapdraw();$(id)?.focus()};
-$('gmaps').onclick=e=>{const i=e.target.dataset.use;if(i===undefined)return;const b=G.bad[i],F=f=>b.h[f]!==undefined||(b.fixed[f]&&(f!=='date'||dateOf(b.fixed.date))),m=['no','date','item'].filter(f=>!F(f));if(b.h.price===undefined&&b.h.amt===undefined)m.push('price');
- if(m.length){b.t=[`still needed: ${m.map(k=>TITLE[k][0]).join(', ')}.`,`masih diperlukan: ${m.map(k=>TITLE[k][1]).join(', ')}.`];return gmapdraw()}
- const all=icsv(b.text),st=all.findIndex(x=>x.at===b.R[b.start].at),sig=nk(b.R[b.start].join(''));G.bad.splice(i,1);const k=gadd(b.text,b.name,{h:{...b.h},start:st,sig,fixed:{...b.fixed}});
- if(k.length){if(sig){maps[sig]=b.h;put('maps',maps)}}else{const n=G.bad[G.bad.length-1];if(n?.name===b.name)Object.assign(n,{R:b.R,start:b.start,h:b.h,fixed:b.fixed})}
- gre(new Set(k));gdraw();if(k.length&&!G.bad.length)$('gwork').scrollIntoView({behavior:'smooth',block:'start'})};
+function gmapdraw(){$('gmaps').innerHTML=(gprob?`<p class="msg warn" role="alert">${esc(L(...gprob))}</p>`:'')+(mfail?`<p class="msg err" role="alert">${esc(L(...mfail))}</p>`:'')+G.bad.map(b=>`<p class="msg err" role="alert">${esc(b.name)}: ${esc(L(...b.t))}</p>`).join('')}
 const mode=m=>{document.body.dataset.mode=m;for(const b of document.querySelectorAll('[data-m]'))b.setAttribute('aria-selected',b.dataset.m===m);if(m==='dg'){gre();gdraw()}};
 document.querySelector('.tabs').onclick=e=>{const m=e.target.dataset.m;if(m){mode(m);try{history.replaceState(null,'',m==='dg'?'#digunggung':location.pathname+location.search)}catch{}}};
 mode(location.hash==='#digunggung'?'dg':'fk');
@@ -459,10 +434,10 @@ $('grows').onchange=e=>{const d=e.target.dataset;gnote='';if(d.t!==undefined){e.
 for(const i of['gq','gbuyer','gfrom','gto'])$(i).addEventListener('input',()=>gdraw());
 $('gtick').onclick=()=>{for(const x of document.querySelectorAll('#grows [data-t]:not(:disabled)'))G.sel.add(x.dataset.t);gdraw()};$('guntick').onclick=()=>{G.sel.clear();gdraw()};
 $('gdls').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.d||b.dataset.y,a=gmonths().find(m=>m[0]===k)[1],s=seller();
- try{gnote=await deliver({name:a.length===1?`Coretax_FK_${a[0].ref.replace(/[^\w.-]+/g,'_')}.xml`:`Coretax_FK_${k}_${a.length}_faktur.xml`,text:xml(a,s.tin,s.tku,s.unit)},!!b.dataset.y);gnote+=' '+L('Import it in Coretax: e-Faktur, Pajak Keluaran.','Impor di Coretax: e-Faktur, Pajak Keluaran.');
+ try{gnote=await deliver({name:a.length===1?`Coretax_FK_${a[0].ref.replace(/[^\w.-]+/g,'_')}.xml`:`Coretax_FK_${k}_${a.length}_faktur.xml`,text:xml(a,s.tin,s.tku,'0021')},!!b.dataset.y);gnote+=' '+L('Import it in Coretax: e-Faktur, Pajak Keluaran.','Impor di Coretax: e-Faktur, Pajak Keluaran.');
   const t=new Date,d=day(`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`);for(const v of a){gdone[s.tin+'|'+v.ref]=d;v.dl=d;G.sel.delete(v.ref)}put('gdone',gdone)}catch(x){gnote=failed(x)}gdraw()};
 $('gsample').onclick=()=>{pend={m:null,i:[]};names();gprob=null;const t=new Date,m=t.getMonth()+1,y=t.getFullYear();G=blank();M=mparse('Nama Pelanggan,Nama KTP,NIK,Alamat\nTOKO CONTOH BEKU,NAMA CONTOH,3300004101900001,JL. CONTOH NO. 1');mfail=null;G.sample=true;gnote='';gchip='all';
- gadd(`No. Faktur,Tanggal,Pelanggan,Nama Barang,Kuantitas,Harga Satuan,Total\nINV-000101,01/${m}/${y},TOKO CONTOH BEKU,Contoh Nugget,10,55500,555000\nINV-000101,01/${m}/${y},TOKO CONTOH BEKU,Contoh Sosis,4,30000,120000\nINV-000102,02/${m}/${y},TOKO LAIN,Contoh Bakso,2,40000,80000`,'');gre(new Set(['INV-000101']));gdraw()};
+ const S=(n,d,c,a)=>G.inv.set(n,{ref:n,cust:c,ls:a.map(([i,q,p],k)=>({at:k+1,no:n,date:`${d}/${m}/${y}`,cust:c,item:i,qty:String(q),price:String(p),disc:'',amt:String(q*p)}))});S('INV-000101','01','TOKO CONTOH BEKU',[['Contoh Nugget',10,55500],['Contoh Sosis',4,30000]]);S('INV-000102','02','TOKO LAIN',[['Contoh Bakso',2,40000]]);gre(new Set(['INV-000101']));gdraw()};
 
 /* ---- events ---- */
 $('unit').innerHTML=UM.map((n,i)=>`<option value="${String(i+1).padStart(4,'0')}">${n}</option>`).join('');
