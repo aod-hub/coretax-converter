@@ -1,8 +1,10 @@
 # coretax-converter
 Convert Accurate 5 / e-Faktur data to Coretax import XML, in the browser. No file leaves the computer.
 
-- **Faktur Keluaran** tab: e-Faktur Faktur Keluaran CSV to `TaxInvoiceBulk` XML (Coretax e-Faktur import).
-- **Digunggung** tab (`#digunggung`): Accurate 5 sales report (.xls, .xlsx, .csv) to `RetailInvoiceBulk` XML (SPT Masa PPN, Induk I.A number 5).
-  The report needs Date, Invoice No., Customer, DPP or Total, and PPN. Tax Type is optional and, when present, selects Digunggung rows automatically.
+Both tabs produce `TaxInvoiceBulk` XML (Coretax e-Faktur, Pajak Keluaran), transaction code 04.
 
-`vendor/xlsx.full.min.js` is SheetJS 0.20.3 (Apache-2.0, npm `@e965/xlsx`), loaded only when an Excel file is opened.
+- **Faktur Keluaran** tab: from the e-Faktur Faktur Keluaran CSV.
+- **Digunggung** tab (`#digunggung`; the name is only a label): from an Accurate 5 invoice CSV with PPN-inclusive prices, plus a customer master data CSV (customer name, ID name, NIK/NPWP, address).
+  Per item, rounded up to whole rupiah: DPP = amount / 1.11, PPN = DPP x 11%, DPP Nilai Lain = DPP x 11/12.
+
+Master data is kept in the browser's local storage only. Never commit customer files to this public repository.
