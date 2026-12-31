@@ -105,8 +105,8 @@ th.r,td.r{text-align:end}td input[type=checkbox]{width:22px;height:22px;min-heig
    <li data-id="Nama di bawah Bill To dicocokkan dengan master data untuk mendapatkan nama KTP, NIK/NPWP, dan alamat.">The name under Bill To is matched to the master data to get the ID name, NIK/NPWP and address.</li>
    <li data-id="Semua barang dibaca, dan jumlahnya dicocokkan dengan Total Invoice. Satuan selalu Piece.">Every item is read and checked against Total Invoice. The unit is always Piece.</li></ol></section>
   <section><h2 data-id="Cara hitung">How it is calculated</h2><ol>
-   <li data-id="DPP = Total Invoice ÷ 1,11, dibulatkan ke atas 2 angka di belakang koma.">DPP = Total Invoice ÷ 1.11, rounded up to 2 decimals.</li>
-   <li data-id="PPN = DPP × 11%, dibulatkan ke atas 2 angka di belakang koma.">PPN = DPP × 11%, rounded up to 2 decimals.</li>
+   <li data-id="Harga satuan = Unit Price ÷ 1,11, dibulatkan ke bawah 2 angka di belakang koma. DPP = harga satuan × Qty.">Unit price = Unit Price ÷ 1.11, rounded down to 2 decimals. DPP = unit price × Qty.</li>
+   <li data-id="PPN = 12% × DPP Nilai Lain (sama dengan 11% × DPP), dibulatkan ke 2 angka terdekat per barang.">PPN = 12% × DPP Nilai Lain (the same as 11% × DPP), rounded to the nearest 2 decimals per item.</li>
    <li data-id="Impor XML di Coretax: e-Faktur, Pajak Keluaran, Impor Data.">Import the XML in Coretax: e-Faktur, Pajak Keluaran, Impor Data.</li></ol></section>
  </div>
 </main>
@@ -343,8 +343,8 @@ function mparse(text){const R=icsv(text).filter(r=>r.some(filled)),W=Math.max(0,
 const mzero=()=>{const a=M.filter(m=>m.id);return a.length>2&&a.every(m=>m.id.endsWith('0'))};
 const nikOk=d=>{const dd=+d.slice(6,8),mm=+d.slice(8,10);return mm>=1&&mm<=12&&(dd>=1&&dd<=31||dd>=41&&dd<=71)&&!d.endsWith('0000')};
 
-/* ---- amounts: rounded up to 2 decimals on the invoice total, then shared over the items so they add up to it exactly ---- */
-const up=(a,b)=>(a+b-1n)/b,up2=(a,b)=>up(a,b*100n)*100n;
+/* ---- amounts, as Coretax works them out: unit price / 1.11 rounded down to 2 decimals, times quantity ---- */
+const up=(a,b)=>(a+b-1n)/b,down2=(a,b)=>a/(b*100n)*100n;
 /* price, quantity and discount as written; the line total decides between "1.000" = 1000 and = 1 */
 function line(r){const c=x=>[money(x),flip(x)].filter(x=>x!==null),A=filled(r.amt)?money(r.amt):undefined,Q=c(r.qty),P=filled(r.price)?c(r.price):null;
  if(!Q.length||A===null||(P&&!P.length)||(!P&&A===undefined))return null;let D=[0n];const raw=String(r.disc??'').trim(),pc=r.pct||raw.includes('%');if(raw){const d=money(raw.replace('%',''));if(d===null)return null;D=pc?[['%',d]]:[d,['%',d]]}
@@ -367,8 +367,8 @@ function gbuild(v){const e=[],w=[],n=[];Object.assign(v,{e,w,n,items:[],dpp:0n,o
   else if(v.type==='TIN'?v.id[0]==='0'&&!luhn(v.id):!nikOk(v.id))w.push(['The NIK/NPWP looks wrong. Compare it with the ID card.','NIK/NPWP tampak keliru. Cocokkan dengan kartunya.']);
   if(!v.addr)(v.type==='TIN'?w:e).push(['The address is empty in the master data.','Alamat kosong di master data.'])}
  e.push(...(v.probs||[]));const bad=[];let zero=0,odd=0,paid=0n;for(const r of v.ls){const x=line(r);if(!x||x.amt<0n){bad.push(r.at);continue}if(x.amt===0n){zero++;continue}if(x.odd)odd++;
-  paid+=x.amt;const dpp=up2(paid*100n,111n),OT=up2(dpp*11n,12n),VT=up2(dpp*11n,100n),base=dpp-v.dpp,ot=OT-v.ot,vat=VT-v.vat,q=x.q,a=up(x.p*100n,11100n)*100n,b=up(base*10000n,q*100n)*100n,p=a>b?a:b;
-  v.items.push({name:r.item,p,q,disc:cents(p*q/10000n)-base,base,ot,vat,paid:x.amt});v.dpp=dpp;v.ot=OT;v.vat=VT;v.paid=paid}
+  paid+=x.amt;const q=x.q,p=down2(x.p*100n,111n),base=down2(p*q,10000n),ot=div(base*11n,1200n)*100n,vat=div(ot*12n,10000n)*100n;
+  v.items.push({name:r.item,p,q,disc:0n,base,ot,vat,paid:x.amt});v.dpp+=base;v.ot+=ot;v.vat+=vat;v.paid=paid}
  if(bad.length)e.push([`Quantity, price and total don't add up, or are negative (item ${bad.join(', ')}).`,`Kuantitas, harga, dan total tidak cocok atau bernilai minus (barang no. ${bad.join(', ')}).`]);
  else if(!v.items.length)e.push(['There are no items to export.','Tidak ada barang untuk diekspor.']);
  if(odd)e.push([`${odd} item(s): price × quantity is not the amount.`,`${odd} barang: harga × kuantitas tidak sama dengan jumlahnya.`]);
@@ -382,7 +382,7 @@ const gmonths=()=>{const m={};for(const v of gall())if(G.sel.has(v.ref))(m[v.dat
 function gdetail(v){const li=a=>a.map(x=>`<li>${esc(L(...x))}</li>`).join('');
  return`<div class="det">${v.e.length?`<ul class="err">${li(v.e)}</ul>`:''}${v.w.length?`<ul class="warn">${li(v.w)}</ul>`:''}${v.n.length?`<ul>${li(v.n)}</ul>`:''}
  ${v.found?`<p>${esc(v.name)} · ${v.type==='TIN'?'NPWP':'NIK'} <span class="num">${esc(v.id||'–')}</span> · ${esc(v.addr||'–')}</p>`:M.length?`<label for="gp${esc(v.ref)}">${L('Customer in the master data','Pelanggan di master data')}<select id="gp${esc(v.ref)}" data-p="${esc(v.ref)}"><option value="">${L('Choose','Pilih')}</option>${[...new Map(M.map(m=>[nk(m.c),m.c]))].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,c])=>`<option value="${esc(k)}">${esc(c)}</option>`).join('')}</select></label>`:''}
- <div class="scroll" tabindex="0"><table><tr><th>${L('Item','Barang')}</th><th class="r">${L('Qty','Jumlah')}</th><th class="r">${L('Paid, incl. PPN','Dibayar, termasuk PPN')}</th><th class="r">DPP</th><th class="r">DPP 11/12</th><th class="r">PPN</th></tr>${v.items.map(g=>`<tr class="num"><td>${esc(g.name)}</td><td class="r">${out(g.q)}</td>${[g.paid,g.base,g.ot,g.vat].map((x,i)=>`<td class="r">${rp(x,i?2:0).slice(2)}</td>`).join('')}</tr>`).join('')}</table></div></div>`}
+ <div class="scroll" tabindex="0"><table><tr><th>${L('Item','Barang')}</th><th class="r">${L('Qty','Jumlah')}</th><th class="r">${L('Paid, incl. PPN','Dibayar, termasuk PPN')}</th><th class="r">${L('Unit price','Harga satuan')}</th><th class="r">DPP</th><th class="r">DPP 11/12</th><th class="r">PPN</th></tr>${v.items.map(g=>`<tr class="num"><td>${esc(g.name)}</td><td class="r">${out(g.q)}</td>${[g.paid,g.p,g.base,g.ot,g.vat].map((x,i)=>`<td class="r">${rp(x,i?2:0).slice(2)}</td>`).join('')}</tr>`).join('')}</table></div></div>`}
 const gmatch=v=>{const q=$('gq').value.trim().toLowerCase(),b=$('gbuyer').value,f=$('gfrom').value,t=$('gto').value;return(!q||(v.ref+' '+v.cust+' '+v.name+' '+v.id+' '+v.items.map(g=>g.name).join(' ')).toLowerCase().includes(q))&&(!b||nk(v.cust)===b)&&(!f||v.date>=f)&&(!t||(v.date&&v.date<=t))};
 function gdraw(){const A0=gall(),has=A0.length>0;
  $('mmsg').textContent=mfail?L(...mfail):M.length?L(`${M.length} customers saved in this browser.`,`${M.length} pelanggan tersimpan di browser ini.`)+(mzero()?' '+L('Every number ends in 0, which happens when Excel re-saves the file. Export it again without opening it in Excel.','Semua nomor berakhiran 0, biasanya karena file disimpan ulang oleh Excel. Ekspor ulang tanpa membukanya di Excel.'):''):L('No master data yet.','Belum ada master data.');
@@ -396,7 +396,7 @@ function gdraw(){const A0=gall(),has=A0.length>0;
  const H=['',L('Invoice','Faktur'),L('Date','Tanggal'),L('Customer','Pelanggan'),L('Paid, incl. PPN','Dibayar, termasuk PPN'),'DPP','PPN','Status'];$('gheads').innerHTML=H.map((t,i)=>`<th class="${i>3&&i<7?'r':''}">${t}</th>`).join('');
  $('grows').innerHTML=A.map(v=>`<tr><td data-l="${L('Tick','Centang')}"><input type="checkbox" data-t="${esc(v.ref)}" aria-label="${esc(v.ref)}" ${G.sel.has(v.ref)?'checked':''} ${v.st==='err'?'disabled':''}></td><td data-l="${H[1]}"><button class="lnk" data-x="${esc(v.ref)}" aria-expanded="${G.open.has(v.ref)}">${esc(v.ref||'–')}</button></td><td class="num" data-l="${H[2]}">${day(v.date)}</td><td data-l="${H[3]}">${esc(v.cust||'–')}${v.found?`<br><span class="small">${esc(v.name)}</span>`:''}</td>${[v.paid,v.dpp,v.vat].map((x,i)=>`<td class="r num" data-l="${H[i+4]}">${rp(x,i?2:0)}</td>`).join('')}<td data-l="Status"><span class="st ${v.st}">${v.st==='err'?L("Can't export",'Tidak bisa diekspor'):v.st==='warn'?L('Check first','Periksa dulu'):L('Ready','Siap')}</span>${v.dl?`<br><span class="small">${L('Downloaded','Diunduh')} ${esc(v.dl)}</span>`:''}${v.e.length||v.w.length?`<br><span class="small">${esc(L(...(v.e[0]||v.w[0])))}</span>`:''}</td></tr>${G.open.has(v.ref)?`<tr><td colspan="8" class="full">${gdetail(v)}</td></tr>`:''}`).join('')||`<tr><td colspan="8" class="full empty">${L('No invoices here.','Tidak ada faktur di sini.')}</td></tr>`;
  const S=A0.filter(v=>G.sel.has(v.ref)),add=k=>S.reduce((a,v)=>a+v[k],0n),s=seller(),diff=add('dpp')+add('vat')-add('paid');
- $('gsum').textContent=S.length?`${S.length} ${L('ticked','dicentang')} · DPP ${rp(add('dpp'),2)} · PPN ${rp(add('vat'),2)} · ${L('rounding','pembulatan')} +${rp(diff,2)}`:L('Tick the invoices you want to export.','Centang faktur yang ingin diekspor.');
+ $('gsum').textContent=S.length?`${S.length} ${L('ticked','dicentang')} · DPP ${rp(add('dpp'),2)} · PPN ${rp(add('vat'),2)} · ${L('rounding','pembulatan')} ${diff<0n?'-':'+'}${rp(abs(diff),2)}`:L('Tick the invoices you want to export.','Centang faktur yang ingin diekspor.');
  const dis=!s.ok||G.sample?'disabled':'';$('gdls').innerHTML=gmonths().map(([k,a])=>save==='none'?`<button data-y="${k}" ${dis}>${L('Copy XML','Salin XML')} ${mon(k)}</button>`:`<button class="main" data-d="${k}" ${dis}>${L('Download','Unduh')} ${save==='zip'?'ZIP':'XML'} ${mon(k)} (${a.length})</button>`).join('');
  $('gbarmsg').textContent=G.sample?L('Sample data cannot be exported. Choose your own CSV.','Data contoh tidak bisa diekspor. Pilih CSV Anda.'):S.length&&!s.ok?L('Enter the seller NPWP above to export.','Isi NPWP penjual di atas untuk mengekspor.'):gnote}
 async function txt(f){const b=await f.arrayBuffer(),u=new Uint8Array(b);if((u[0]===0x50&&u[1]===0x4B)||(u[0]===0xD0&&u[1]===0xCF))return null;try{return new TextDecoder((u[0]===0xFF&&u[1]===0xFE)||(u.length>3&&u[1]===0&&u[3]===0)?'utf-16le':'utf-8',{fatal:true}).decode(b)}catch{return new TextDecoder('windows-1252').decode(b)}}
